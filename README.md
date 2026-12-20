@@ -26,6 +26,17 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 
 图中数字来自真实运行：`python examples/demo_walkthrough.py`（inspect → plan → apply → validate，3 个对象、0 个无效、6 个模态绑定）。教程含地图可视化（`docs/assets/demo-map.png`）与真实 `report.html` 截图（`docs/assets/demo-report.png`）。
 
+## 免费多源数据接入体检（网页入口）
+
+一个本地运行的落地页：上传一个文本样例（CSV / JSON / GeoJSON / WKT / GPX / KML 等），立即用真实 `inspect` + `plan` 返回字段画像、候选映射证据、质量警告、待确认项与 `draft_rules.json`。
+
+```bash
+python tools/healthcheck_server.py --port 8788
+# 打开 http://127.0.0.1:8788/
+```
+
+说明与边界见 [docs/checkup/README.md](docs/checkup/README.md)。页面只在本机处理上传内容，默认只监听 `127.0.0.1`。
+
 ## 适用数据
 
 - CSV / TSV 表格空间数据

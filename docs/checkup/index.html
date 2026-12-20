@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoDatasSkills · 免费多源数据接入体检</title>
+<style>
+  :root {
+    --navy: #081121;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --paper: #f5f7fb;
+    --green: #10b981;
+    --green-dark: #047857;
+    --blue: #2563eb;
+    --amber: #d97706;
+    --red: #dc2626;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+  .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(8,17,33,.94); color: #fff;
+    backdrop-filter: blur(12px);
+  }
+  .site-header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+  .brand-mark { width: 26px; height: 26px; }
+  .site-nav { display: flex; gap: 22px; font-size: 14px; color: #cbd5e1; }
+  .site-nav a { text-decoration: none; }
+  .site-nav a:hover { color: #fff; }
+  .header-cta { background: var(--green); color: #04251c; padding: 8px 16px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 14px; }
+  .hero { background: radial-gradient(1100px 500px at 85% -10%, #1d4ed8 0%, transparent 55%), linear-gradient(135deg, #081121 0%, #0d1b33 70%); color: #fff; padding: 72px 0 80px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 52px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(52,211,153,.35); background: rgba(16,185,129,.12); color: #6ee7b7; font-size: 13px; font-weight: 700; letter-spacing: .4px; }
+  h1 { font-size: clamp(36px, 4.4vw, 58px); line-height: 1.12; margin: 20px 0 18px; letter-spacing: -.5px; }
+  h1 .accent { color: #6ee7b7; }
+  .hero-lead { font-size: 18px; color: #cbd5e1; max-width: 560px; margin: 0 0 28px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: 12px; border: 1px solid transparent; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--green); color: #04251c; }
+  .btn-primary:hover { background: #34d399; }
+  .btn-ghost { border-color: rgba(148,163,184,.4); color: #e2e8f0; background: transparent; }
+  .btn-small { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+  .hero-trust { display: flex; flex-wrap: wrap; gap: 20px; padding: 0; margin: 26px 0 0; list-style: none; color: #94a3b8; font-size: 14px; }
+  .hero-trust li::before { content: "✓"; color: #34d399; margin-right: 6px; font-weight: 700; }
+  .hero-media { position: relative; }
+  .hero-media img { display: block; width: 100%; border-radius: 20px; border: 1px solid rgba(148,163,184,.25); box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+  .media-floating { position: absolute; left: -20px; bottom: 22px; background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 12px 16px; font-size: 13px; color: #e2e8f0; box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+  .media-floating strong { color: #6ee7b7; }
+  .stats-band { background: #fff; border-bottom: 1px solid var(--line); }
+  .stats-band .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 22px 0; }
+  .stat { text-align: center; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat strong { display: block; font-size: 24px; line-height: 1.2; color: var(--ink); }
+  .stat span { font-size: 13px; color: var(--muted); }
+  section { padding: 76px 0; }
+  .section-head .kicker { color: var(--green-dark); font-weight: 800; letter-spacing: .8px; font-size: 13px; }
+  .section-head h2 { font-size: clamp(28px, 3vw, 40px); margin: 6px 0 10px; letter-spacing: -.3px; }
+  .section-head p { color: var(--muted); max-width: 690px; margin: 0; }
+  /* checkup */
+  #checkup { background: linear-gradient(180deg, #f5f7fb 0%, #eef4f1 100%); }
+  .checkup-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 24px; margin-top: 28px; align-items: start; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 14px 40px rgba(15,23,42,.06); }
+  .upload-card { padding: 22px; }
+  .dropzone { border: 2px dashed #94a3b8; border-radius: 16px; padding: 30px 18px; text-align: center; transition: .15s ease; background: #f8fafc; }
+  .dropzone.dragover { border-color: var(--green); background: #ecfdf5; }
+  .drop-icon { width: 48px; height: 48px; margin: 0 auto 10px; border-radius: 14px; background: #dcfce7; display: grid; place-items: center; color: #047857; font-weight: 800; font-size: 20px; }
+  .dropzone p { margin: 6px 0; color: var(--muted); font-size: 14px; }
+  .dropzone .main-line { font-weight: 700; color: var(--ink); font-size: 16px; }
+  .file-label { display: inline-block; margin-top: 8px; background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  #fileInput { display: none; }
+  .sample-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 4px; font-size: 13px; color: var(--muted); }
+  .sample-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; color: #0f172a; }
+  .sample-btn:hover { border-color: var(--green); color: var(--green-dark); }
+  .privacy-line { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .result-card { padding: 22px; min-height: 230px; }
+  .empty-state h3 { margin: 0 0 6px; font-size: 21px; }
+  .empty-state p { color: var(--muted); margin: 0 0 16px; }
+  .empty-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .empty-list li { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .empty-list b { color: var(--ink); }
+  .loading { display: flex; align-items: center; gap: 12px; color: var(--muted); padding: 26px 4px; }
+  .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #d1fae5; border-top-color: var(--green); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .result-head h3 { margin: 0 10px 0 0; font-size: 20px; word-break: break-all; }
+  .chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 12px; font-weight: 700; }
+  .chip.ok { background: #dcfce7; color: #166534; }
+  .chip.warn { background: #fef3c7; color: #92400e; }
+  .chip.err { background: #fee2e2; color: #991b1b; }
+  .result-section { margin-top: 18px; }
+  .result-section h4 { margin: 0 0 8px; font-size: 15px; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+  .data-table th { color: var(--muted); font-weight: 700; background: #f8fafc; position: sticky; top: 0; }
+  .table-scroll { max-height: 290px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  code.inline { background: #f1f5f9; border-radius: 5px; padding: 1px 5px; font-family: Consolas, "SFMono-Regular", monospace; font-size: 12px; word-break: break-all; }
+  .conf { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .conf-bar { width: 54px; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .conf-bar i { display: block; height: 100%; background: var(--green); border-radius: inherit; }
+  .confirm-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .confirm-list li { border-left: 4px solid #f59e0b; background: #fffbeb; border-radius: 0 10px 10px 0; padding: 9px 12px; font-size: 13px; }
+  .warn-list { margin: 0; padding-left: 18px; color: #92400e; font-size: 13px; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .error-box { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  /* value cards */
+  .value-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 30px; }
+  .value-card { padding: 22px; }
+  .value-num { width: 34px; height: 34px; border-radius: 10px; background: #dcfce7; color: #047857; display: grid; place-items: center; font-weight: 800; }
+  .value-card h3 { margin: 14px 0 6px; font-size: 18px; }
+  .value-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  /* formats */
+  #formats { background: #0b1220; color: #fff; }
+  #formats .section-head .kicker { color: #6ee7b7; }
+  #formats .section-head p { color: #94a3b8; }
+  .format-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 28px; }
+  .format-group { border: 1px solid #1e293b; background: #0f172a; border-radius: var(--radius); padding: 22px; }
+  .format-group h3 { margin: 0 0 6px; font-size: 18px; }
+  .format-group p { margin: 0 0 14px; color: #94a3b8; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fmt { border: 1px solid #334155; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: #e2e8f0; }
+  .fmt.dim { color: #94a3b8; border-color: #1e293b; }
+  /* episodes */
+  .episode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 30px; }
+  .episode { overflow: hidden; background: #fff; }
+  .episode video { display: block; width: 100%; aspect-ratio: 16/9; background: #0b1220; }
+  .episode-body { padding: 16px 18px 18px; }
+  .episode-body h3 { margin: 0 0 6px; font-size: 17px; }
+  .episode-body p { margin: 0; color: var(--muted); font-size: 13px; }
+  /* audience */
+  .audience-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  .audience { padding: 20px; }
+  .audience h3 { margin: 0 0 6px; font-size: 17px; }
+  .audience p { margin: 0; color: var(--muted); font-size: 14px; }
+  /* footer */
+  footer { background: #081121; color: #94a3b8; padding: 44px 0 50px; font-size: 13px; }
+  footer .wrap { display: grid; grid-template-columns: 1.2fr .8fr; gap: 30px; }
+  footer strong { color: #fff; }
+  footer a { color: #6ee7b7; text-decoration: none; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+  .muted { color: var(--muted); }
+  @media (max-width: 960px) {
+    .hero .wrap, .checkup-grid { grid-template-columns: 1fr; }
+    .hero-media { order: -1; }
+    .value-grid, .audience-grid { grid-template-columns: 1fr; }
+    .format-groups, .episode-grid, footer .wrap { grid-template-columns: 1fr; }
+    .stats-band .wrap { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .site-nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M18 4.5 31 11.2 18 17.9 5 11.2 18 4.5Z" fill="#60a5fa"/>
+        <path d="M5 16.7 18 23.4 31 16.7" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M5 22.1 18 28.8 31 22.1" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="18" cy="11.2" r="1.9" fill="#081121"/>
+      </svg>
+      GeoDatasSkills
+    </div>
+    <nav class="site-nav">
+      <a href="#checkup">免费体检</a>
+      <a href="#value">你会得到什么</a>
+      <a href="#formats">支持格式</a>
+      <a href="#episodes">教程视频</a>
+      <a href="#privacy">隐私与边界</a>
+    </nav>
+    <a class="header-cta" href="#checkup">立即体检 →</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">免费 · 本地自动初检 · 无需注册</span>
+        <h1>多源空间数据，<br><span class="accent">先体检</span>，再接入。</h1>
+        <p class="hero-lead">上传一个脱敏样例，立即得到字段画像、候选映射（带证据与置信度）、质量风险与待确认问题。由 GeoDatasSkills 确定性引擎在本地完成。</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="#checkup">上传样例，立即体检 →</a>
+          <a class="btn btn-ghost" href="#episodes">看 4 集教程视频</a>
+        </div>
+        <ul class="hero-trust">
+          <li>文件只在本机处理</li>
+          <li>不是黑盒：给出每个字段的证据与置信度</li>
+          <li>不捏造结果：低置信度直接列为待确认</li>
+        </ul>
+      </div>
+      <div class="hero-media">
+        <img src="/assets/demo-walkthrough.gif" alt="GeoDatasSkills 13 秒演示：inspect → plan → apply → validate">
+        <div class="media-floating">真实运行输出 · <strong>3 objects</strong> · valid 3/3 · 6 modalities</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats-band">
+    <div class="wrap">
+      <div class="stat"><strong>24/24</strong><span>golden evals 通过</span></div>
+      <div class="stat"><strong>81</strong><span>自动化测试 passed</span></div>
+      <div class="stat"><strong>5 类</strong><span>专业格式深度适配器</span></div>
+      <div class="stat"><strong>100%</strong><span>本次体检在本地处理</span></div>
+    </div>
+  </div>
+
+  <section id="checkup">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">01 — 立即体检</div>
+        <h2>上传一个样例，先看数据再谈接入</h2>
+        <p>支持文本类样例：CSV / TSV / JSON / GeoJSON / WKT / GPX / KML / TXT。上传后调用真实 <code class="inline">inspect</code> + <code class="inline">plan</code>，返回字段映射证据与待确认项。只截取几十行即可，不要上传涉密或未脱敏的真实数据。</p>
+      </div>
+      <div class="checkup-grid">
+        <div class="panel upload-card">
+          <div id="dropzone" class="dropzone">
+            <div class="drop-icon">+</div>
+            <p class="main-line">拖拽样例文件到这里</p>
+            <p>或点击选择文件 · 最大 2 MB · 文本格式</p>
+            <label class="file-label" for="fileInput">选择文件</label>
+            <input id="fileInput" type="file" accept=".csv,.tsv,.json,.geojson,.wkt,.gpx,.kml,.txt">
+          </div>
+          <div class="sample-row">
+            <span>没有样例？试试：</span>
+            <button class="sample-btn" data-sample="sample_points.csv">sample_points.csv</button>
+            <button class="sample-btn" data-sample="sample_gaps.csv">缺值样例 sample_gaps.csv</button>
+            <button class="sample-btn" data-sample="sample_geojson.json">sample_geojson.json</button>
+          </div>
+          <p class="privacy-line">自动初检只做字段与质量初步判断：不替代业务确认、坐标系确认或正式验收。二进制格式（GeoPackage / GeoTIFF / LAS·LAZ / Shapefile）请走人工体检通道。</p>
+        </div>
+
+        <div id="resultCard" class="panel result-card" aria-live="polite">
+          <div id="emptyState" class="empty-state">
+            <h3>体检结果会显示在这里</h3>
+            <p>上传后立即得到：</p>
+            <ul class="empty-list">
+              <li><b>字段画像</b>：字段类型、缺失数、唯一值、样例值</li>
+              <li><b>候选映射</b>：x/y/time/value/type 等角色 → 字段，带证据与置信度</li>
+              <li><b>规则草案</b>：可直接下载的 draft_rules.json</li>
+              <li><b>待确认 & 风险</b>：缺 CRS、低置信度字段、坐标异常、metadata-only 等</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="value">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">02 — 你会得到什么</div>
+        <h2>不是“文件转换完成”，而是“能不能放心接入”</h2>
+        <p>每个结论都来自真实运行；给字段置信度，也给不确定性。</p>
+      </div>
+      <div class="value-grid">
+        <div class="panel value-card">
+          <div class="value-num">01</div>
+          <h3>字段画像 + 候选映射</h3>
+          <p>自动识别记录数、字段类型、缺失与样例值；为 id / x / y / z / time / value / type / image 等角色给出候选字段、证据与置信度。</p>
+        </div>
+        <div class="panel value-card">
+          <div class="value-num">02</div>
+          <h3>规则草案：可审、可 diff</h3>
+          <p>输出 RuleProfile 草案，明确哪些字段来自别名证据，哪些来自数值范围猜测；待确认项会单独列出，不会被悄悄“补默认值”。</p>
+        </div>
+        <div class="panel value-card">
+          <div class="value-num">03</div>
+          <h3>质量风险与接入建议</h3>
+          <p>缺坐标、疑似经纬度反转、CRS 未指定、metadata-only 格式等都会标出；你可以带着结果再和团队确认范围、工期与下一步。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="formats">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">03 — 支持范围（诚实边界）</div>
+        <h2>哪些可以深度接入，哪些只能先登记</h2>
+        <p>深度支持 = 真实解析几何、属性、时间或栅格/点云统计；metadata-only = 仅识别格式并登记，不声称已转换。</p>
+      </div>
+      <div class="format-groups">
+        <div class="format-group">
+          <h3>深度支持</h3>
+          <p>表格、JSON、矢量、栅格、点云与轨迹</p>
+          <div class="chips">
+            <span class="fmt">CSV</span><span class="fmt">TSV</span><span class="fmt">JSON</span><span class="fmt">GeoJSON</span>
+            <span class="fmt">WKT</span><span class="fmt">GPX</span><span class="fmt">轨迹</span><span class="fmt">传感器时序</span>
+            <span class="fmt">GeoPackage</span><span class="fmt">GeoTIFF</span><span class="fmt">LAS / LAZ</span><span class="fmt">Shapefile</span>
+            <span class="fmt">KML / KMZ</span>
+          </div>
+        </div>
+        <div class="format-group">
+          <h3>仍为 metadata-only</h3>
+          <p>先识别与登记；需要转换时再评估适配器</p>
+          <div class="chips">
+            <span class="fmt dim">CityJSON</span><span class="fmt dim">3D Tiles</span><span class="fmt dim">glTF / GLB</span>
+          </div>
+          <p style="margin-top:16px">可选依赖：<code class="inline">rasterio</code>（GeoTIFF）、<code class="inline">laspy</code> + <code class="inline">lazrs</code>（LAS/LAZ）、<code class="inline">pyshp</code>（Shapefile）、<code class="inline">pyproj</code>（真实 CRS 投影）。缺少依赖时清晰降级为 metadata-only。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="episodes">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">04 — 真实教程 · 4 集微教程</div>
+        <h2>每集 16 秒：UE 真实资产画面 + GeoDatasSkills 真实数据面板</h2>
+        <p>每帧数据面板都来自真实运行：字段统计、点/轨迹、待确认项、manifest 哈希。不是示意数字。</p>
+      </div>
+      <div class="episode-grid">
+        <div class="panel episode">
+          <video controls preload="none" playsinline poster="/assets/tutorial-01.png" src="/assets/tutorial-01.mp4"></video>
+          <div class="episode-body"><h3>01 · 5 分钟把 CSV 接入统一模型</h3><p>inspect → plan → apply → validate：3 个对象、6 个模态绑定、valid 3/3。</p></div>
+        </div>
+        <div class="panel episode">
+          <video controls preload="none" playsinline poster="/assets/tutorial-02.png" src="/assets/tutorial-02.mp4"></video>
+          <div class="episode-body"><h3>02 · 七种空间格式，一张表收进来</h3><p>GeoPackage / GeoTIFF / LAS·LAZ / Shapefile / KML·KMZ / 轨迹，真实几何与属性。</p></div>
+        </div>
+        <div class="panel episode">
+          <video controls preload="none" playsinline poster="/assets/tutorial-03.png" src="/assets/tutorial-03.mp4"></video>
+          <div class="episode-body"><h3>03 · Agent 只提规则，引擎才动数据</h3><p>缺 CRS 时 needs_confirmation=["crs"]；确认后才 apply；批量 needs_review 交只读复核。</p></div>
+        </div>
+        <div class="panel episode">
+          <video controls preload="none" playsinline poster="/assets/tutorial-04.png" src="/assets/tutorial-04.mp4"></video>
+          <div class="episode-body"><h3>04 · 可复现交付：同输入，同哈希</h3><p>manifest 的 input/rules/engine/output 哈希，validate 与 24/24 golden evals。</p></div>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:18px">说明：UE 画面是通用 3D 资产背景，数据面板才是真实输出叠层；agentViewer 的 pointcloud IR 仍为预留，不代表已实现真实点云渲染。</p>
+    </div>
+  </section>
+
+  <section id="audience" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">05 — 适合谁</div>
+        <h2>先问问你的项目里，数据是怎么接的？</h2>
+      </div>
+      <div class="audience-grid">
+        <div class="panel audience"><h3>数字孪生 / 智慧城市集成商</h3><p>项目多、来源杂、每个项目重复接数据；希望把一次规则沉淀成下个项目的资产。</p></div>
+        <div class="panel audience"><h3>Web3D / GIS 团队</h3><p>能做渲染，但不想把时间消耗在字段对齐、坐标检查、单位与报告。</p></div>
+        <div class="panel audience"><h3>数据服务 / 数据治理公司</h3><p>有客户与数据，缺一条可审计、可重复的自动化接入产线。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" style="padding-top:0">
+    <div class="wrap">
+      <div class="panel" style="padding:26px 28px">
+        <div class="section-head" style="margin-bottom:8px">
+          <div class="kicker">06 — 隐私与边界</div>
+          <h2 style="font-size:26px">先说清楚不能做什么</h2>
+        </div>
+        <ul class="empty-list">
+          <li><b>本地处理。</b>本入口在运行这个服务的本机上调用 GeoDatasSkills 引擎；页面不会把文件发送到云端或第三方。</li>
+          <li><b>请只用合成或充分脱敏的样例。</b>当前示例数据均为合成数据；不要上传涉密测绘成果、个人敏感信息或未经授权的客户数据。</li>
+          <li><b>自动初检不是质量认证。</b>只基于抽样与启发式规则，不替代 CRS/单位/业务口径的人工确认，也不构成验收结论。</li>
+          <li><b>二进制格式不在此网页上传范围。</b>GeoPackage / GeoTIFF / LAS·LAZ / Shapefile 等请通过人工体检通道处理。</li>
+          <li><b>需要人工复核或私有化接入评估？</b>请通过 <a href="https://github.com/zhh88/GeoDatasSkills/issues" target="_blank" rel="noopener" style="color:#047857;font-weight:700">GitHub Issue</a> 联系项目维护者（Issue 中只放合成或脱敏样例）；或联系引荐你来到这个页面的对接人。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <strong>GeoDatasSkills</strong> · 多源空间数据接入引擎<br>
+      Agent 提规则 · 引擎做执行 · 质量报告 + manifest 可复现。
+      <div class="footer-links">
+        <a href="https://github.com/zhh88/GeoDatasSkills" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/zhh88/GeoDatasSkills/blob/main/docs/DEMO.md" target="_blank" rel="noopener">示例手册</a>
+        <a href="https://github.com/zhh88/GeoDatasSkills/blob/main/docs/PORTFOLIO.md" target="_blank" rel="noopener">教程作品集</a>
+      </div>
+    </div>
+    <div>
+      <strong>这个入口是什么？</strong><br>
+      一个本地运行的“免费多源数据接入体检”页面：上传文本样例 → 真实 inspect + plan → 字段证据、待确认问题与规则草案。
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const resultCard = document.getElementById('resultCard');
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+  const sampleButtons = document.querySelectorAll('.sample-btn');
+  const mappingLabels = { id: 'ID', x: 'X 坐标', y: 'Y 坐标', z: 'Z 坐标', time: '时间', value: '数值', type: '分类', image: '图片', video: '视频', text: '文本' };
+  let busy = false;
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; });
+  }
+  function pct(value) { return Math.round(Number(value || 0) * 100) + '%'; }
+  function setBusy(value) { busy = value; sampleButtons.forEach(function (b) { b.disabled = value; }); fileInput.disabled = value; }
+
+  function showLoading(name) {
+    resultCard.innerHTML = '<div class="loading"><div class="spinner"></div><div><strong>正在体检 ' + esc(name) + '</strong><br><span>调用真实 inspect + plan，通常不到 1 秒…</span></div></div>';
+  }
+  function showError(message) {
+    resultCard.innerHTML = '<div class="error-box"><strong>没能完成体检</strong><br>' + esc(message) + '<div class="result-actions"><button class="btn btn-primary btn-small" id="resetBtn">换一个样例</button></div></div>';
+    const reset = document.getElementById('resetBtn');
+    if (reset) reset.addEventListener('click', renderEmpty);
+  }
+  function renderEmpty() {
+    resultCard.innerHTML = '<div class="empty-state"><h3>体检结果会显示在这里</h3><p>上传后立即得到：</p><ul class="empty-list"><li><b>字段画像</b>：字段类型、缺失数、唯一值、样例值</li><li><b>候选映射</b>：x/y/time/value/type 等角色 → 字段，带证据与置信度</li><li><b>规则草案</b>：可直接下载的 draft_rules.json</li><li><b>待确认 & 风险</b>：缺 CRS、低置信度字段、坐标异常、metadata-only 等</li></ul></div>';
+  }
+
+  function renderResult(data) {
+    const ins = data.inspection || {};
+    const plan = data.plan || {};
+    const fields = ins.schema_fields || [];
+    const mapping = ins.mapping_evidence || [];
+    const confirmations = plan.needs_confirmation || [];
+    const warnings = (ins.warnings || []).concat(plan.warnings || []).filter(function (item, index, arr) { return arr.indexOf(item) === index; });
+    const chips = [
+      '<span class="chip">' + esc(data.source_type || 'unknown') + '</span>',
+      '<span class="chip ok">' + esc(ins.record_count ?? 0) + ' 条记录</span>',
+      '<span class="chip">' + esc(ins.schema_field_count ?? fields.length) + ' 个字段</span>'
+    ];
+    if (confirmations.length) chips.push('<span class="chip warn">待确认 ' + confirmations.length + ' 项</span>');
+    if (warnings.length) chips.push('<span class="chip warn">警告 ' + warnings.length + ' 项</span>');
+    if (ins.metadata_only) chips.push('<span class="chip err">metadata-only</span>');
+
+    const mapRows = mapping.map(function (item) {
+      const success = item.field ? '<code class="inline">' + esc(item.field) + '</code>' : '<span class="muted">—</span>';
+      return '<tr><td><strong>' + esc(mappingLabels[item.role] || item.role) + '</strong><br><span class="muted" style="font-size:11px">' + esc(item.role) + '</span></td><td>' + success + '</td><td><div class="conf"><div class="conf-bar"><i style="width:' + pct(item.confidence) + '"></i></div>' + pct(item.confidence) + '</div></td><td>' + esc(item.evidence || '') + '</td></tr>';
+    }).join('');
+
+    const fieldRows = fields.map(function (f) {
+      return '<tr><td><code class="inline">' + esc(f.name) + '</code></td><td>' + esc(f.kind || '') + '</td><td>' + esc(f.missing_count ?? 0) + '</td><td>' + esc(f.unique_count ?? 0) + '</td><td>' + esc((f.examples || []).join(' · ').slice(0, 70)) + '</td></tr>';
+    }).join('');
+
+    const confirmHtml = confirmations.length
+      ? '<ul class="confirm-list">' + confirmations.map(function (c) { return '<li><strong>' + esc(c.topic || '待确认') + '</strong>：' + esc(c.reason || '') + '</li>'; }).join('') + '</ul>'
+      : '<p class="muted" style="font-size:13px;margin:0">没有阻塞项。仍建议由数据所有方复核业务口径、坐标系与单位。</p>';
+
+    const warnHtml = warnings.length
+      ? '<ul class="warn-list">' + warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>'
+      : '<p class="muted" style="font-size:13px;margin:0">未发现额外警告。</p>';
+
+    resultCard.innerHTML =
+      '<div class="result-head"><h3>体检结果 · ' + esc(data.filename) + '</h3>' + chips.join('') + '</div>' +
+      '<div class="result-section"><h4>待确认问题（先问清楚，再执行）</h4>' + confirmHtml + '</div>' +
+      (warnHtml.indexOf('未发现额外警告') === -1 ? '<div class="result-section"><h4>质量 / 识别警告</h4>' + warnHtml + '</div>' : '') +
+      '<div class="result-section"><h4>候选角色映射（带证据与置信度）</h4><div class="table-scroll"><table class="data-table"><thead><tr><th>角色</th><th>字段</th><th>置信度</th><th>证据</th></tr></thead><tbody>' + (mapRows || '<tr><td colspan="4" class="muted">没有推断出字段映射</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="result-section"><h4>字段画像（前 ' + Math.min(fields.length, 80) + ' / ' + (ins.schema_field_count ?? fields.length) + ' 个字段）</h4><div class="table-scroll"><table class="data-table"><thead><tr><th>字段</th><th>类型</th><th>缺失</th><th>唯一值</th><th>样例</th></tr></thead><tbody>' + (fieldRows || '<tr><td colspan="5" class="muted">没有表格字段</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="result-actions">' +
+        '<button class="btn btn-primary btn-small" id="downloadRules">下载 draft_rules.json</button>' +
+        '<button class="btn btn-small" style="border:1px solid #cbd5e1;background:#fff" id="downloadReport">下载体检 JSON</button>' +
+        '<button class="btn btn-small" style="border:1px solid #cbd5e1;background:#fff" id="resetBtn2">换一个样例</button>' +
+      '</div>' +
+      '<p class="privacy-line">自动初检结果仅用于初步判断，不构成验收结论。下载的 draft_rules 可交给工程师复核后用于 <code class="inline">geodataskills apply</code>。</p>';
+
+    function saveBlob(filename, obj) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    document.getElementById('downloadRules').addEventListener('click', function () { saveBlob('draft_rules.json', plan.draft_rules || {}); });
+    document.getElementById('downloadReport').addEventListener('click', function () { saveBlob('healthcheck-report.json', data); });
+    document.getElementById('resetBtn2').addEventListener('click', renderEmpty);
+  }
+
+  async function runCheckup(blob, filename) {
+    if (busy) return;
+    setBusy(true); showLoading(filename);
+    try {
+      const res = await fetch('/api/healthcheck?filename=' + encodeURIComponent(filename), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
+      let data;
+      try { data = await res.json(); } catch (e) { throw new Error('服务返回的不是 JSON（HTTP ' + res.status + '）'); }
+      if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      renderResult(data);
+    } catch (err) {
+      showError(err && err.message ? err.message : String(err));
+    } finally { setBusy(false); }
+  }
+
+  fileInput.addEventListener('change', function () {
+    const file = fileInput.files && fileInput.files[0];
+    if (file) runCheckup(file, file.name);
+    fileInput.value = '';
+  });
+  ['dragenter', 'dragover'].forEach(function (evt) { dropzone.addEventListener(evt, function (e) { e.preventDefault(); dropzone.classList.add('dragover'); }); });
+  ['dragleave', 'drop'].forEach(function (evt) { dropzone.addEventListener(evt, function (e) { e.preventDefault(); dropzone.classList.remove('dragover'); }); });
+  dropzone.addEventListener('drop', function (e) {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) runCheckup(file, file.name);
+  });
+  sampleButtons.forEach(function (button) {
+    button.addEventListener('click', async function () {
+      if (busy) return;
+      const name = button.getAttribute('data-sample');
+      try {
+        const res = await fetch('/api/sample?name=' + encodeURIComponent(name));
+        if (!res.ok) throw new Error('示例读取失败');
+        const text = await res.text();
+        runCheckup(new Blob([text], { type: 'text/plain' }), name);
+      } catch (err) { showError(err.message || String(err)); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
