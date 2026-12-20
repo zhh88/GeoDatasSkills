@@ -37,7 +37,7 @@ class ContractTests(unittest.TestCase):
         self.skill = GeoDataIngestionSkill()
 
     def test_version_constants(self) -> None:
-        self.assertEqual(__version__, "0.11.0")
+        self.assertEqual(__version__, "0.12.0")
         self.assertEqual(MODEL_SCHEMA_VERSION, "1.2")
         self.assertEqual(RULE_SCHEMA_VERSION, "1.0")
         self.assertEqual(MANIFEST_SCHEMA_VERSION, "1.0")

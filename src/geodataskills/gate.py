@@ -23,10 +23,34 @@ def evaluate_quality_gate(objects: list[UnifiedSpatialObject], rules: QualityGat
     count = len(objects)
     invalid_count = sum(1 for obj in objects if obj.quality is not None and not obj.quality.valid)
     warning_count = sum(len(obj.quality.warnings) for obj in objects if obj.quality is not None)
-    invalid_ratio = round(invalid_count / count, 6) if count else 0.0
     id_counts = Counter(obj.id for obj in objects)
     duplicate_ids = sorted(item for item, occurrences in id_counts.items() if occurrences > 1)
     crs_labels = sorted({str(obj.geometry.spatial_ref) for obj in objects if obj.geometry.spatial_ref})
+    metrics = {
+        "object_count": count,
+        "invalid_count": invalid_count,
+        "invalid_ratio": round(invalid_count / count, 6) if count else 0.0,
+        "warning_count": warning_count,
+        "duplicate_ids": duplicate_ids,
+        "crs_labels": crs_labels,
+    }
+    return evaluate_quality_gate_metrics(metrics, gate)
+
+
+def evaluate_quality_gate_metrics(metrics: dict[str, Any], rules: QualityGateRules | None = None) -> dict[str, Any]:
+    """Build the gate result from pre-aggregated streaming-safe metrics.
+
+    ``metrics`` needs ``object_count``, ``invalid_count``, ``invalid_ratio``,
+    ``warning_count``, ``duplicate_ids`` and ``crs_labels``.
+    """
+
+    gate = rules or QualityGateRules()
+    invalid_ratio = float(metrics.get("invalid_ratio", 0.0))
+    invalid_count = int(metrics.get("invalid_count", 0))
+    warning_count = int(metrics.get("warning_count", 0))
+    duplicate_ids = list(metrics.get("duplicate_ids") or [])
+    crs_labels = list(metrics.get("crs_labels") or [])
+    count = int(metrics.get("object_count", 0))
 
     checks: list[dict[str, Any]] = []
     if gate.require_unique_ids:

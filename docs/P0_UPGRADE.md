@@ -129,7 +129,7 @@ geodataskills diff jobA jobB --limit 50 --pretty
 - 输出新增：`streamed: true`、`analyzed_records`、`sampled`；`schema.total_records` 为扫描到的总行数；`sample_rows` 仍只有前几条。
 - 200k 行 / 22 MB 合成 CSV 实测（详见 [benchmarks/STREAMING_BASELINE.md](../benchmarks/STREAMING_BASELINE.md)）：`inspect` 1.745s、tracemalloc 峰值 **1.62 MB**；`plan` 2.786s、峰值 **1.59 MB**。
 - 重新运行：`python benchmarks/bench_streaming.py --rows 200000 --pretty`。
-- **已知边界**：目前流式只覆盖 `inspect`/`plan`；完整 `apply` 仍会把对象/记录载入内存（下一步 P0 切片：流式 apply / 有界 NDJSON 输出）。其他格式（JSON/GeoJSON/专业格式）仍走原有加载器。
+- **已知边界（v0.11.0）**：当时流式只覆盖 `inspect`/`plan`；v0.12.0 已新增 `stream-apply`（见 [docs/STREAM_APPLY.md](STREAM_APPLY.md)）。其他格式（JSON/GeoJSON/专业格式）仍走原有加载器。
 
 ---
 

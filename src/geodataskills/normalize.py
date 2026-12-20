@@ -191,6 +191,88 @@ def schema_to_dict(schema) -> dict[str, Any]:
     }
 
 
+def normalize_record(
+    index: int,
+    row: dict[str, Any],
+    source_meta: DataSourceMeta,
+    mapping: FieldMapping,
+    rules: RuleProfile,
+    report: TransformReport,
+    base_transforms: list[str] | None = None,
+) -> UnifiedSpatialObject | None:
+    """Normalize one tabular row, or return None when it is filtered/dropped.
+
+    This is the per-record unit shared by the list-based pipeline and the
+    bounded streaming apply path. Side effects (report counters/events) are
+    identical in both paths.
+    """
+
+    if base_transforms is None:
+        base_transforms = active_lineage_transforms(rules, "point")
+    if not passes_filters(row, rules):
+        report.filtered_count += 1
+        report.events.append(TransformEvent(level="info", code="row_filtered", message="Row filtered by rules", row_index=index))
+        return None
+
+    row = apply_defaults(row, mapping, rules, report, index)
+    row = apply_attribute_rules(row, rules, report, index)
+    missing_roles = missing_required_roles(row, mapping, rules)
+    if missing_roles and rules.validation.missing_policy == "drop":
+        report.filtered_count += 1
+        report.events.append(
+            TransformEvent(level="warning", code="row_dropped_missing_required", message=f"Missing required fields: {', '.join(missing_roles)}", row_index=index)
+        )
+        return None
+
+    has_xy = has_value(row, mapping.x_field) and has_value(row, mapping.y_field)
+    x = to_float(row.get(mapping.x_field), 0.0) if mapping.x_field and has_value(row, mapping.x_field) else 0.0
+    y = to_float(row.get(mapping.y_field), 0.0) if mapping.y_field and has_value(row, mapping.y_field) else 0.0
+    z = to_float(row.get(mapping.z_field), 0.0) if mapping.z_field and has_value(row, mapping.z_field) else 0.0
+    object_id = str(row.get(mapping.id_field) or f"{source_meta.source_id}-{index}")
+
+    modality = []
+    if mapping.image_field and row.get(mapping.image_field):
+        modality.append(UnifiedModality(modality_type="image", uri=str(row[mapping.image_field])))
+    if mapping.video_field and row.get(mapping.video_field):
+        modality.append(UnifiedModality(modality_type="video", uri=str(row[mapping.video_field])))
+    if mapping.text_field and row.get(mapping.text_field):
+        modality.append(UnifiedModality(modality_type="text", content=str(row[mapping.text_field])))
+
+    semantic = UnifiedSemantic(
+        category=str(row.get(mapping.type_field)) if mapping.type_field and row.get(mapping.type_field) is not None else None,
+        tags=[str(row[mapping.type_field])] if mapping.type_field and row.get(mapping.type_field) else [],
+    )
+    render = infer_render_hint(mapping)
+
+    obj = UnifiedSpatialObject(
+        id=object_id,
+        source=source_meta,
+        geometry=UnifiedGeometry(
+            type="point" if has_xy else "unknown",
+            coordinates=[x, y, z] if has_xy else [],
+            bbox=(x, y, x, y) if has_xy else None,
+            altitude=z if has_xy else None,
+            spatial_ref=source_meta.coordinate_system,
+        ),
+        time=make_time(row.get(mapping.time_field)) if mapping.time_field else None,
+        attributes=dict(row),
+        modality=modality,
+        semantic=semantic,
+        render=render,
+        lineage=ObjectLineage(source_row=index, transforms=list(base_transforms)),
+    )
+    obj.quality = validate_object(obj, rules)
+    if missing_roles:
+        obj.quality.valid = obj.quality.valid and rules.validation.allow_invalid
+        obj.quality.missing_fields.extend(missing_roles)
+        obj.quality.warnings.append(f"Missing required fields: {', '.join(missing_roles)}")
+        obj.quality.confidence = min(obj.quality.confidence, 0.5)
+        report.events.append(
+            TransformEvent(level="warning", code="missing_required", message=f"Missing required fields: {', '.join(missing_roles)}", row_index=index)
+        )
+    return obj
+
+
 def normalize_records(
     records: list[dict[str, Any]],
     source_meta: DataSourceMeta,
@@ -201,69 +283,9 @@ def normalize_records(
     report = TransformReport(input_count=len(records))
     base_transforms = active_lineage_transforms(rules, "point")
     for index, row in enumerate(records):
-        if not passes_filters(row, rules):
-            report.filtered_count += 1
-            report.events.append(TransformEvent(level="info", code="row_filtered", message="Row filtered by rules", row_index=index))
-            continue
-
-        row = apply_defaults(row, mapping, rules, report, index)
-        row = apply_attribute_rules(row, rules, report, index)
-        missing_roles = missing_required_roles(row, mapping, rules)
-        if missing_roles and rules.validation.missing_policy == "drop":
-            report.filtered_count += 1
-            report.events.append(
-                TransformEvent(level="warning", code="row_dropped_missing_required", message=f"Missing required fields: {', '.join(missing_roles)}", row_index=index)
-            )
-            continue
-
-        has_xy = has_value(row, mapping.x_field) and has_value(row, mapping.y_field)
-        x = to_float(row.get(mapping.x_field), 0.0) if mapping.x_field and has_value(row, mapping.x_field) else 0.0
-        y = to_float(row.get(mapping.y_field), 0.0) if mapping.y_field and has_value(row, mapping.y_field) else 0.0
-        z = to_float(row.get(mapping.z_field), 0.0) if mapping.z_field and has_value(row, mapping.z_field) else 0.0
-        object_id = str(row.get(mapping.id_field) or f"{source_meta.source_id}-{index}")
-
-        modality = []
-        if mapping.image_field and row.get(mapping.image_field):
-            modality.append(UnifiedModality(modality_type="image", uri=str(row[mapping.image_field])))
-        if mapping.video_field and row.get(mapping.video_field):
-            modality.append(UnifiedModality(modality_type="video", uri=str(row[mapping.video_field])))
-        if mapping.text_field and row.get(mapping.text_field):
-            modality.append(UnifiedModality(modality_type="text", content=str(row[mapping.text_field])))
-
-        semantic = UnifiedSemantic(
-            category=str(row.get(mapping.type_field)) if mapping.type_field and row.get(mapping.type_field) is not None else None,
-            tags=[str(row[mapping.type_field])] if mapping.type_field and row.get(mapping.type_field) else [],
-        )
-        render = infer_render_hint(mapping)
-
-        objects.append(
-            obj := UnifiedSpatialObject(
-                id=object_id,
-                source=source_meta,
-                geometry=UnifiedGeometry(
-                    type="point" if has_xy else "unknown",
-                    coordinates=[x, y, z] if has_xy else [],
-                    bbox=(x, y, x, y) if has_xy else None,
-                    altitude=z if has_xy else None,
-                    spatial_ref=source_meta.coordinate_system,
-                ),
-                time=make_time(row.get(mapping.time_field)) if mapping.time_field else None,
-                attributes=dict(row),
-                modality=modality,
-                semantic=semantic,
-                render=render,
-                lineage=ObjectLineage(source_row=index, transforms=list(base_transforms)),
-            )
-        )
-        obj.quality = validate_object(obj, rules)
-        if missing_roles:
-            obj.quality.valid = obj.quality.valid and rules.validation.allow_invalid
-            obj.quality.missing_fields.extend(missing_roles)
-            obj.quality.warnings.append(f"Missing required fields: {', '.join(missing_roles)}")
-            obj.quality.confidence = min(obj.quality.confidence, 0.5)
-            report.events.append(
-                TransformEvent(level="warning", code="missing_required", message=f"Missing required fields: {', '.join(missing_roles)}", row_index=index)
-            )
+        obj = normalize_record(index, row, source_meta, mapping, rules, report, base_transforms)
+        if obj is not None:
+            objects.append(obj)
     return objects, report
 
 

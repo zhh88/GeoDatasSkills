@@ -18,9 +18,10 @@ from .planner import inspect_source, plan_rules
 from .provenance import diff_jobs, replay_job
 from .rules import RuleProfile
 from .skill import GeoDataIngestionSkill
+from .stream_apply import stream_apply_csv
 from .versioning import __version__
 
-SUBCOMMANDS = {"inspect", "plan", "apply", "validate", "validate-rules", "replay", "diff", "schemas", "batch"}
+SUBCOMMANDS = {"inspect", "plan", "apply", "stream-apply", "validate", "validate-rules", "replay", "diff", "schemas", "batch"}
 
 
 def _load_rules(path: str | None) -> dict[str, Any] | None:
@@ -65,6 +66,18 @@ def _run_subcommand(argv: list[str]) -> None:
     apply_parser.add_argument("--output-mode", default=None, choices=["compact", "standard", "full", "debug"])
     apply_parser.add_argument("--no-html", action="store_true", help="Skip the standalone HTML report.")
     apply_parser.add_argument("--pretty", action="store_true")
+
+    stream_parser = sub.add_parser(
+        "stream-apply",
+        help="Bounded-memory apply for large CSV/TSV files (writes objects.ndjson + dataset.json + manifest).",
+    )
+    stream_parser.add_argument("source")
+    stream_parser.add_argument("--out-dir", required=True)
+    stream_parser.add_argument("--rules", default=None)
+    stream_parser.add_argument("--coordinate-system", default=None)
+    stream_parser.add_argument("--dataset-id", default=None)
+    stream_parser.add_argument("--output-mode", default=None, choices=["compact", "standard", "full"])
+    stream_parser.add_argument("--pretty", action="store_true")
 
     validate_parser = sub.add_parser("validate", help="Validate a dataset export (and optionally its manifest).")
     validate_parser.add_argument("dataset")
@@ -148,6 +161,23 @@ def _run_subcommand(argv: list[str]) -> None:
             apply=args.apply,
         )
         _print(report, args.pretty)
+        return
+
+    if args.command == "stream-apply":
+        raw_rules = _load_rules(args.rules) if args.rules else None
+        summary = stream_apply_csv(
+            args.source,
+            args.out_dir,
+            rules=raw_rules,
+            coordinate_system=args.coordinate_system,
+            dataset_id=args.dataset_id,
+            output_mode=args.output_mode,
+            rules_provided=raw_rules is not None,
+        )
+        _print(summary, args.pretty)
+        if summary.get("status") == "gate_failed":
+            print("quality gate failed: " + ", ".join((summary.get("quality_gate") or {}).get("failed_checks") or []), file=sys.stderr)
+            raise SystemExit(2)
         return
 
     if args.command == "validate":

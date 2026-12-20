@@ -1,6 +1,6 @@
 {
   "name": "@local/geodata-skills-dsh",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "description": "DSH Host tools for deterministic GeoDatasSkills spatial, multimodal and spatiotemporal data ingestion",

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.12.0 (2026-12-20)
+
+### Added
+
+- **Bounded-memory `stream-apply` for large CSV/TSV** (`stream_apply.py`, CLI `geodataskills stream-apply <csv|tsv> --out-dir <dir>`): streams rows through the shared per-record normalizer, writes `objects.ndjson` (canonical JSON lines) plus a standard-shape `dataset.json` (objects inline) and a manifest whose `output.content_sha256` equals the regular `apply` for the same input/rules/dataset_id. Also writes `rules.json` and `stream.json` (`format: geodataskills.stream-dataset`).
+- **Streaming-safe report cap**: report events are limited to 500 retained entries; extra events are counted and a final `events_truncated` event is emitted. Return value carries `report_events_truncated`.
+- **Streaming parity coverage**: fields/defaults/filters/unit conversions/attribute rules/validation/output modes compact-standard-full and CRS target; unsupported `modality_bindings` / `output.mode=debug` (and HTML/replay) raise a clear error and point to regular `apply`.
+- **Benchmark upgrade**: `benchmarks/bench_streaming.py --stream-apply` measures 200k rows end-to-end (28.7 s untraced, ~6,970 rows/s; 200,000 objects; 185.7 MB dataset.json); optional `--stream-memory` tracemalloc pass measured a 41.4 MB peak. Baseline updated in `benchmarks/STREAMING_BASELINE.md`; usage/limits in `docs/STREAM_APPLY.md`.
+- Refactors shared by both paths: `normalize.normalize_record()` (single-row unit), `output.object_to_dict()`, `crs.build_transformer()/transform_object()`, `gate.evaluate_quality_gate_metrics()`.
+- New `tests/test_stream_apply_unittest.py` (parity, CRS/compact, event cap, gate_failed, unsupported features, CLI smoke).
+
+### Changed
+
+- Version bumped to `0.12.0`; model schema remains `1.2` (no schema change). Tests: `110 passed + 32 subtests`. Golden evals 24/24; mapping eval 56/56.
+- Regular `apply` is unchanged (still materializes all objects); use `stream-apply` for large CSV/TSV. The streaming path still keeps a set of distinct IDs for duplicate checks (O(unique IDs) memory) and does not write `job.json`/HTML report.
+
 ## 0.11.0 (2026-12-20)
 
 ### Added

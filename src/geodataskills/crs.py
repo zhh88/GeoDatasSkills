@@ -38,6 +38,40 @@ def transform_coordinates(coordinates: Any, transformer: Any) -> Any:
     return coordinates
 
 
+def build_transformer(source_crs: str | None, target_crs: str | None, *, always_xy: bool = True) -> Any | None:
+    """Build a pyproj transformer once; return None when no target is set."""
+
+    if not target_crs:
+        return None
+    if not source_crs:
+        raise ValueError(
+            "CRS transformation requires a source CRS: pass coordinate_system=... or set rules.crs.source"
+        )
+    CRS, Transformer = _require_pyproj()
+    try:
+        source = CRS.from_user_input(source_crs)
+        target = CRS.from_user_input(target_crs)
+        return Transformer.from_crs(source, target, always_xy=always_xy)
+    except Exception as exc:  # pyproj.exceptions.CRSError / ProjError
+        raise ValueError(f"Invalid CRS transformation {source_crs!r} -> {target_crs!r}: {exc}") from exc
+
+
+def transform_object(obj: Any, transformer: Any, target_crs: str) -> bool:
+    """Transform one object geometry in place; return True if coordinates changed."""
+
+    coordinates = obj.geometry.coordinates
+    if coordinates is None or coordinates == [] or coordinates == ():
+        return False
+    try:
+        new_coordinates = transform_coordinates(coordinates, transformer)
+    except Exception as exc:
+        raise ValueError(f"Failed to transform geometry of object {obj.id!r}: {exc}") from exc
+    obj.geometry.coordinates = new_coordinates
+    obj.geometry.bbox = compute_bbox_from_coordinates(new_coordinates)
+    obj.geometry.spatial_ref = target_crs
+    return True
+
+
 def transform_objects(
     objects: list[Any],
     source_crs: str | None,
@@ -49,31 +83,11 @@ def transform_objects(
 
     if not target_crs:
         return []
-    if not source_crs:
-        raise ValueError(
-            "CRS transformation requires a source CRS: pass coordinate_system=... or set rules.crs.source"
-        )
-    CRS, Transformer = _require_pyproj()
-    try:
-        source = CRS.from_user_input(source_crs)
-        target = CRS.from_user_input(target_crs)
-        transformer = Transformer.from_crs(source, target, always_xy=always_xy)
-    except Exception as exc:  # pyproj.exceptions.CRSError / ProjError
-        raise ValueError(f"Invalid CRS transformation {source_crs!r} -> {target_crs!r}: {exc}") from exc
-
+    transformer = build_transformer(source_crs, target_crs, always_xy=always_xy)
     transformed = 0
     for obj in objects:
-        coordinates = obj.geometry.coordinates
-        if coordinates is None or coordinates == [] or coordinates == ():
-            continue
-        try:
-            new_coordinates = transform_coordinates(coordinates, transformer)
-        except Exception as exc:
-            raise ValueError(f"Failed to transform geometry of object {obj.id!r}: {exc}") from exc
-        obj.geometry.coordinates = new_coordinates
-        obj.geometry.bbox = compute_bbox_from_coordinates(new_coordinates)
-        obj.geometry.spatial_ref = target_crs
-        transformed += 1
+        if transform_object(obj, transformer, target_crs):
+            transformed += 1
     return [
         TransformEvent(
             level="info",

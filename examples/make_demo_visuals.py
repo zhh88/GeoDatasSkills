@@ -181,7 +181,7 @@ def make_pipeline(dataset, manifest) -> Path:
     draw.text((48, 616), "7 个专业格式深度适配器  ·  真实 CRS 投影（pyproj）  ·  DSH 工具 / geodata preset / workflow 模板",
               font=font(17), fill="#334155")
     digest = (manifest.get("output") or {}).get("content_sha256", "")[:16]
-    draw.text((48, 657), f"104 tests · 24/24 golden evals · manifest content_sha256 {digest}…", font=font(15), fill=muted)
+    draw.text((48, 657), f"110 tests · 24/24 golden evals · manifest content_sha256 {digest}…", font=font(15), fill=muted)
     target = ASSETS / "demo-pipeline.png"
     image.save(target)
     return target
@@ -223,7 +223,7 @@ def make_slides(map_path: Path, pipeline_path: Path) -> list[Path]:
         ("01", "一条命令：inspect → plan → apply → validate"),
         ("02", "3 个对象、0 个无效、6 个模态绑定，report.html 可视化"),
         ("03", "GeoPackage / GeoTIFF / LAS-LAZ / Shapefile / KML 深度适配"),
-        ("04", "真实 CRS 投影 · manifest 哈希 · 24/24 golden evals · 104 tests"),
+        ("04", "真实 CRS 投影 · manifest 哈希 · 24/24 golden evals · 110 tests"),
     ]
     y = 250
     for number, text in rows:

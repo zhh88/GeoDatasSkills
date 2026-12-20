@@ -45,6 +45,29 @@ def dataset_to_dict(dataset: UnifiedDataSet, output: OutputRules | None = None) 
     return _jsonify(raw)
 
 
+def object_to_dict(obj: Any, output: OutputRules | None = None) -> dict[str, Any]:
+    """Serialize one object exactly as it would appear in a dataset export.
+
+    Shared by the streaming apply path so it can write objects one at a time
+    without materializing a full ``UnifiedDataSet``. Mirrors the projection
+    order of :func:`dataset_to_dict` (compact, raw attributes, drop_empty,
+    jsonify).
+    """
+
+    output = output or OutputRules()
+    raw = asdict(obj)
+    if output.mode == "compact":
+        raw = {
+            key: raw.get(key)
+            for key in ("id", "geometry", "time", "attributes", "modality", "semantic", "render", "quality")
+        }
+    if not output.include_raw_attributes:
+        raw.pop("attributes", None)
+    if output.drop_empty:
+        raw = drop_empty(raw)
+    return _jsonify(raw)
+
+
 def _jsonify(value: Any) -> Any:
     """Convert tuples (e.g. geometry bbox) into JSON arrays for dict consumers."""
 

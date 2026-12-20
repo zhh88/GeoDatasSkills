@@ -28,6 +28,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from geodataskills.planner import inspect_source, plan_rules  # noqa: E402
+from geodataskills.stream_apply import stream_apply_csv  # noqa: E402
 
 
 def _write_csv(path: Path, rows: int) -> None:
@@ -54,6 +55,8 @@ def _measure(func) -> tuple[dict, float, float, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Streaming inspect/plan benchmark.")
     parser.add_argument("--rows", type=int, default=200_000)
+    parser.add_argument("--stream-apply", action="store_true", help="Also time bounded-memory stream-apply CSV.")
+    parser.add_argument("--stream-memory", action="store_true", help="With --stream-apply, also run a tracemalloc pass for peak memory.")
     parser.add_argument("--pretty", action="store_true")
     args = parser.parse_args()
 
@@ -69,6 +72,40 @@ def main() -> int:
         plan_result, plan_seconds, plan_peak_mb, _plan_json_bytes = _measure(
             lambda: plan_rules(path, coordinate_system="EPSG:4326")
         )
+        stream_section = None
+        if args.stream_apply:
+            stream_dir = Path(tmp) / "stream-job"
+            started = time.perf_counter()
+            stream_result = stream_apply_csv(
+                path,
+                stream_dir,
+                coordinate_system="EPSG:4326",
+                dataset_id="bench-stream",
+                output_mode="standard",
+            )
+            stream_seconds = time.perf_counter() - started
+            stream_section = {
+                "seconds": round(stream_seconds, 3),
+                "rows_per_second": round(args.rows / stream_seconds) if stream_seconds else None,
+                "objects": stream_result["objects"],
+                "status": stream_result["status"],
+                "dataset_mb": round((stream_dir / "dataset.json").stat().st_size / (1024 * 1024), 2),
+                "objects_ndjson_mb": round((stream_dir / "objects.ndjson").stat().st_size / (1024 * 1024), 2),
+                "report_events_truncated": stream_result.get("report_events_truncated"),
+                "quality_gate_passed": stream_result.get("quality_gate", {}).get("passed"),
+            }
+            if args.stream_memory:
+                _mem_result, mem_seconds, mem_peak_mb, _ = _measure(
+                    lambda: stream_apply_csv(
+                        path,
+                        Path(tmp) / "stream-job-mem",
+                        coordinate_system="EPSG:4326",
+                        dataset_id="bench-stream",
+                        output_mode="standard",
+                    )
+                )
+                stream_section["tracemalloc_peak_mb"] = mem_peak_mb
+                stream_section["tracemalloc_run_seconds"] = round(mem_seconds, 3)
         csv_mb = round(path.stat().st_size / (1024 * 1024), 2)
 
     report = {
@@ -94,6 +131,7 @@ def main() -> int:
             "analyzed_records": plan_result.get("analyzed_records"),
             "draft_fields": sorted((plan_result.get("draft_rules") or {}).get("fields", {})),
         },
+        "stream_apply": stream_section,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2 if args.pretty else None))
     return 0

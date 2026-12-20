@@ -16,9 +16,11 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 → 统一时空对象模型
 ```
 
-> **能力边界（v0.11.0）**：深度转换支持 CSV / TSV / JSON / GeoJSON / WKT / GPX / 轨迹 / 传感器时序；**GeoPackage**（内置 sqlite3 + WKB）、**GeoTIFF**（可选 `rasterio`）、**LAS/LAZ 点云**（可选 `laspy` + `lazrs`）、**Shapefile**（可选 `pyshp`）、**KML/KMZ**（标准库）为深度适配器。CityJSON / 3D Tiles / glTF 仍为**元数据登记（metadata-only）**。默认 `--coordinate-system` 是源 CRS 标签；在规则中设置 `crs.target` 且安装 `pyproj` 时可做**真实坐标投影**（仅水平 2D，保留 z；不会默认重投影）。字段自动推断基于别名表 + 数值范围启发式，低置信度结果需要确认。
+> **能力边界（v0.12.0）**：深度转换支持 CSV / TSV / JSON / GeoJSON / WKT / GPX / 轨迹 / 传感器时序；**GeoPackage**（内置 sqlite3 + WKB）、**GeoTIFF**（可选 `rasterio`）、**LAS/LAZ 点云**（可选 `laspy` + `lazrs`）、**Shapefile**（可选 `pyshp`）、**KML/KMZ**（标准库）为深度适配器。CityJSON / 3D Tiles / glTF 仍为**元数据登记（metadata-only）**。默认 `--coordinate-system` 是源 CRS 标签；在规则中设置 `crs.target` 且安装 `pyproj` 时可做**真实坐标投影**（仅水平 2D，保留 z；不会默认重投影）。字段自动推断基于别名表 + 数值范围启发式，低置信度结果需要确认。
 >
-> **v0.11.0 P0 升级**：[docs/P0_UPGRADE.md](docs/P0_UPGRADE.md) — 规则 JSON Schema 严格校验 + 结构化错误、`quality_gate` 质量门禁（几何/重复 ID/CRS/阈值）、行级 `lineage`、`replay`/`diff`、CSV/TSV 流式 inspect/plan、mapping benchmark。流式目前只覆盖 inspect/plan，完整 apply 仍全量载入内存（下一步）。
+> **v0.11.0 P0 升级**：[docs/P0_UPGRADE.md](docs/P0_UPGRADE.md) — 规则 JSON Schema 严格校验 + 结构化错误、`quality_gate` 质量门禁（几何/重复 ID/CRS/阈值）、行级 `lineage`、`replay`/`diff`、CSV/TSV 流式 inspect/plan、mapping benchmark。
+>
+> **v0.12.0 流式 apply**：[docs/STREAM_APPLY.md](docs/STREAM_APPLY.md) — `geodataskills stream-apply large.csv --out-dir job/` 有界内存处理 CSV/TSV，写 `objects.ndjson` + 标准 `dataset.json` + 等价 content hash 的 `manifest.json`。常规 `apply` 保持原行为。
 
 ## 30 秒看懂
 
