@@ -12,6 +12,8 @@
 
 ▶ [观看 13 秒演示视频（MP4）](assets/demo-walkthrough.mp4) · [GIF 预览](assets/demo-walkthrough.gif)
 
+**教程系列 01–04（16 秒微教程，真实数据面板叠加 UE 真实资产场景）**：[作品集 PORTFOLIO.md](PORTFOLIO.md)
+
 > 以上素材来自 `python examples/demo_walkthrough.py` 的真实运行输出（合成样例）。可用 `python examples/make_demo_visuals.py` 重新生成（依赖 matplotlib、Pillow、ffmpeg 与中文字体）；`demo-report.png` 由 headless 浏览器截取 `report.html` 得到。
 
 ### agentViewer 真实 UE 资产先导片（pilot）

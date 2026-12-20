@@ -22,7 +22,7 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 
 ![GeoDatasSkills 主演示路径：inspect → plan → apply → validate](docs/assets/demo-pipeline.png)
 
-▶ [观看 13 秒演示视频（MP4）](docs/assets/demo-walkthrough.mp4) · [GIF 预览](docs/assets/demo-walkthrough.gif) · [完整示例手册](docs/DEMO.md)
+▶ [观看 13 秒演示视频（MP4）](docs/assets/demo-walkthrough.mp4) · [GIF 预览](docs/assets/demo-walkthrough.gif) · [完整示例手册](docs/DEMO.md) · [教程作品集 00–04](docs/PORTFOLIO.md)
 
 图中数字来自真实运行：`python examples/demo_walkthrough.py`（inspect → plan → apply → validate，3 个对象、0 个无效、6 个模态绑定）。教程含地图可视化（`docs/assets/demo-map.png`）与真实 `report.html` 截图（`docs/assets/demo-report.png`）。
 

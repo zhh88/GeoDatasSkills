@@ -1,0 +1,22 @@
+[
+  {
+    "number": "01",
+    "title": "01 · 5 分钟把 CSV 接入统一模型",
+    "short": "从 CSV 到可审计的 UnifiedDataSet"
+  },
+  {
+    "number": "02",
+    "title": "02 · 七种空间格式，一张表收进来",
+    "short": "GeoPackage / GeoTIFF / LAS·LAZ / Shapefile / KML·KMZ / 轨迹"
+  },
+  {
+    "number": "03",
+    "title": "03 · Agent 只提规则，引擎才动数据",
+    "short": "DSH geodata preset · 确认门控 · 批处理"
+  },
+  {
+    "number": "04",
+    "title": "04 · 可复现交付：同输入，同哈希",
+    "short": "manifest · 质量门禁 · 回归护栏"
+  }
+]
