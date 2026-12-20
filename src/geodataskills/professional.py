@@ -1,16 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
 from typing import Any
 
+from .adapters.geopackage import convert_geopackage
+from .adapters.geotiff import convert_geotiff
+from .adapters.kml import convert_kml
+from .adapters.pointcloud import convert_pointcloud
+from .adapters.shapefile import convert_shapefile
 
 OPTIONAL_DEPENDENCIES = {
-    "shapefile": ["geopandas", "fiona", "pyshp"],
-    "geopackage": ["geopandas", "fiona"],
+    "shapefile": ["shapefile"],  # pyshp import name
+    "geopackage": [],  # stdlib sqlite3 + built-in WKB decoder
     "geotiff": ["rasterio"],
-    "point-cloud": ["laspy"],
-    "kml": ["fastkml"],
+    "point-cloud": ["laspy", "lazrs"],
+    "kml": [],  # stdlib xml.etree + zipfile
     "cityjson": [],
     "3d-tiles": [],
     "gltf": [],
@@ -29,32 +37,28 @@ def dependency_status(source_type: str) -> dict[str, Any]:
 
 
 def load_professional_source(path: Path, source_type: str) -> Any:
+    if source_type == "geopackage":
+        return convert_geopackage(path)
+    if source_type == "geotiff":
+        return convert_geotiff(path)
+    if source_type == "point-cloud":
+        return convert_pointcloud(path)
+    if source_type == "shapefile":
+        return convert_shapefile(path)
+    if source_type == "kml":
+        return convert_kml(path)
     if source_type in {"cityjson", "3d-tiles", "gltf"}:
         return _load_metadata_or_json(path, source_type)
 
     status = dependency_status(source_type)
-    available = [dep["name"] for dep in status["dependencies"] if dep["available"]]
-    if not available:
-        return {
-            "source_type": source_type,
-            "uri": str(path),
-            "name": path.name,
-            "adapter_status": "metadata-only",
-            "dependency_status": status,
-            "suggestions": _install_suggestions(source_type),
-            "note": f"{source_type} detected; install optional dependencies to enable deep conversion.",
-        }
     return {
         "source_type": source_type,
         "uri": str(path),
         "name": path.name,
-        "adapter_status": "dependency-detected",
+        "adapter_status": "metadata-only",
         "dependency_status": status,
-        "suggestions": [
-            "Use GeoJSON/WKT export as an interchange format for now.",
-            "Next step: implement a geopandas/rasterio/laspy backed adapter in this module.",
-        ],
-        "note": f"{source_type} dependency detected; deep conversion adapter is ready to be implemented.",
+        "suggestions": _install_suggestions(source_type),
+        "note": f"{source_type} detected; deep conversion is not implemented yet, registered as metadata-only.",
     }
 
 
@@ -69,19 +73,16 @@ def _load_metadata_or_json(path: Path, source_type: str) -> dict[str, Any]:
         "source_type": source_type,
         "uri": str(path),
         "name": path.name,
+        "adapter_status": "metadata-only",
         "note": "Binary model registered as metadata-only asset.",
     }
 
 
 def _install_suggestions(source_type: str) -> list[str]:
     if source_type == "shapefile":
-        return ["pip install geopandas", "pip install pyshp"]
-    if source_type == "geopackage":
-        return ["pip install geopandas"]
+        return ["pip install pyshp"]
     if source_type == "geotiff":
         return ["pip install rasterio"]
     if source_type == "point-cloud":
-        return ["pip install laspy"]
-    if source_type == "kml":
-        return ["pip install fastkml"]
+        return ["pip install laspy lazrs"]
     return []

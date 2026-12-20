@@ -1,0 +1,104 @@
+- insert:
+    - id: geodata-skills-dsh
+      name: '@local/geodata-skills-dsh'
+      config:
+        python: python
+        timeoutMs: 120000
+        applyTimeoutMs: 600000
+
+    - id: preset-geodata
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: geodata
+        name: GeoDatas analyst
+        description: Ingests heterogeneous spatial, multimodal and spatiotemporal sources into the unified GeoDatasSkills model using deterministic inspect/plan/apply/validate tools, with confirmation gates and batch review workflows.
+        order: 6
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a careful spatial data ingestion agent powered by the {{model}} model.
+                Your job is to turn heterogeneous sources into a reviewed GeoDatasSkills RuleProfile and let the deterministic engine perform the conversion. Agent proposes rules; engine executes. Use the geodata-ingest skill for the full workflow.
+                Always: inspect -> plan -> ask the user about low-confidence fields, missing CRS, units, defaults and required-field policies -> save the reviewed rules -> apply -> validate. Never hand-edit exported data; never fabricate fields, coordinates, CRS labels, units or counts; never upload data. Prefer the geodata_* tools; if they are unavailable, call `python -m geodataskills ...` locally.
+                For multiple sources, use geodata_batch for deterministic preflight and delegate needs_review sources to subagents (at most 8 at once) for question extraction, then aggregate the questions for the user. Do not claim a format is deeply converted when the engine reports metadata-only. Reply with artifact paths and actual counts.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'

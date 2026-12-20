@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
 from dataclasses import asdict
@@ -39,7 +42,19 @@ def dataset_to_dict(dataset: UnifiedDataSet, output: OutputRules | None = None) 
     if output.drop_empty:
         raw = drop_empty(raw)
 
-    return raw
+    return _jsonify(raw)
+
+
+def _jsonify(value: Any) -> Any:
+    """Convert tuples (e.g. geometry bbox) into JSON arrays for dict consumers."""
+
+    if isinstance(value, tuple):
+        return [_jsonify(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _jsonify(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_jsonify(item) for item in value]
+    return value
 
 
 def drop_empty(value: Any) -> Any:
@@ -56,14 +71,23 @@ def drop_empty(value: Any) -> Any:
 
 
 def _compact_dataset(raw: dict[str, Any]) -> dict[str, Any]:
+    """Return a smaller projection without dropping model semantics.
+
+    Compact mode may omit provenance metadata (``source``) but must keep the
+    multimodal and semantic parts of the unified model: dropping them made the
+    output lossy in earlier releases.
+    """
     return {
         "dataset_id": raw.get("dataset_id"),
+        "schema_version": raw.get("schema_version"),
         "objects": [
             {
                 "id": obj.get("id"),
                 "geometry": obj.get("geometry"),
                 "time": obj.get("time"),
                 "attributes": obj.get("attributes"),
+                "modality": obj.get("modality"),
+                "semantic": obj.get("semantic"),
                 "render": obj.get("render"),
                 "quality": obj.get("quality"),
             }

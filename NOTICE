@@ -1,0 +1,26 @@
+GeoDatasSkills
+Copyright (c) 2026 GeoDatasSkills contributors
+
+This repository is distributed under the MIT License. The full license text
+is in the LICENSE file.
+
+Trademarks and brand
+--------------------
+The "GeoDatasSkills" name, word mark, logo and product identity are project
+brand identifiers. The MIT License grants copyright permissions only; it does
+not grant permission to use the project name or logo as the name of a fork or
+a derived product. See TRADEMARK_POLICY.md.
+
+Open-core boundary
+------------------
+The MIT License applies to the community core in this repository (src/,
+examples/, tests/, schemas/, docs/, skill templates), except files that carry
+a different license identifier in their header. Commercial offerings, customer
+data, private rule packs, private evaluation sets and customer-specific
+adapters are not part of this repository. See docs/OPEN-CORE.md.
+
+Third-party components
+----------------------
+The community core bundles no third-party source code. Optional dependencies
+named in README.md and pyproject.toml are not distributed with this project
+and remain under their own licenses.

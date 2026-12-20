@@ -1,0 +1,515 @@
+{
+  "eval_version": "1.0",
+  "description": "Public golden regression cases for GeoDatasSkills. Synthetic data only. Expected dicts are subsets; expected lists require every item to appear.",
+  "cases": [
+    {
+      "id": "csv_points_default",
+      "source": "examples/sample_points.csv",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "schema_version": "1.1",
+        "object_count": 3,
+        "valid_count": 3,
+        "geometry_types": {
+          "point": 3
+        },
+        "source_types": {
+          "csv": 3
+        },
+        "modality_count": 6,
+        "semantic_count": 3,
+        "field_map": {
+          "x": "lng",
+          "y": "lat",
+          "value": "risk",
+          "time": "time"
+        },
+        "time_range_present": true
+      }
+    },
+    {
+      "id": "csv_points_filter_high_risk",
+      "source": "examples/sample_points.csv",
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "fields": {
+          "x": "lng",
+          "y": "lat",
+          "value": "risk",
+          "type": "type"
+        },
+        "filters": [
+          {
+            "field": "risk",
+            "op": "gte",
+            "value": 70
+          }
+        ]
+      },
+      "expect": {
+        "object_count": 2,
+        "filtered_count": 1,
+        "ids": [
+          "P001",
+          "P003"
+        ],
+        "modality_count": 4,
+        "event_codes": [
+          "row_filtered"
+        ]
+      }
+    },
+    {
+      "id": "csv_gaps_default_marks_invalid",
+      "source": "examples/sample_gaps.csv",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "object_count": 3,
+        "valid_count": 1,
+        "invalid_count": 2,
+        "geometry_types": {
+          "point": 1,
+          "unknown": 2
+        }
+      }
+    },
+    {
+      "id": "csv_gaps_missing_policy_drop",
+      "source": "examples/sample_gaps.csv",
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "fields": {
+          "id": "id",
+          "x": "lng",
+          "y": "lat",
+          "value": "risk"
+        },
+        "validation": {
+          "required": [
+            "x",
+            "y"
+          ],
+          "missing_policy": "drop"
+        }
+      },
+      "expect": {
+        "input_count": 3,
+        "object_count": 1,
+        "filtered_count": 2,
+        "ids": [
+          "G1"
+        ],
+        "event_codes": [
+          "row_dropped_missing_required"
+        ]
+      }
+    },
+    {
+      "id": "csv_points_compact_keeps_modality",
+      "source": "examples/sample_points.csv",
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "output": {
+          "mode": "compact",
+          "drop_empty": true,
+          "include_report": true
+        }
+      },
+      "expect": {
+        "object_count": 3,
+        "modality_count": 6,
+        "semantic_count": 3,
+        "categories": {
+          "risk-area": 2,
+          "normal-area": 1
+        }
+      }
+    },
+    {
+      "id": "csv_governance_unit_conversion",
+      "source": "examples/sample_points.csv",
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "fields": {
+          "x": "lng",
+          "y": "lat",
+          "z": "height",
+          "value": "risk"
+        },
+        "unit_conversions": [
+          {
+            "field": "height",
+            "from_unit": "cm",
+            "to_unit": "m"
+          }
+        ],
+        "attribute_exclude": [
+          "description"
+        ]
+      },
+      "expect": {
+        "object_count": 3,
+        "event_codes": [
+          "unit_converted"
+        ]
+      }
+    },
+    {
+      "id": "geojson_polygon_default",
+      "source": "examples/sample_geojson.json",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "object_count": 1,
+        "valid_count": 1,
+        "geometry_types": {
+          "polygon": 1
+        },
+        "source_types": {
+          "geojson": 1
+        },
+        "categories": {
+          "risk-area": 1
+        },
+        "ids": [
+          "A001"
+        ]
+      }
+    },
+    {
+      "id": "nested_json_flatten_and_reversal_warning",
+      "source": "examples/sample_nested.json",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "object_count": 2,
+        "geometry_types": {
+          "point": 2
+        },
+        "field_map": {
+          "x": "location.lng",
+          "y": "location.lat",
+          "value": "metrics.risk"
+        },
+        "warning_count": 1,
+        "event_codes": [
+          "nested_json_flattened"
+        ]
+      }
+    },
+    {
+      "id": "wkt_open_polygon_is_closed",
+      "source": "examples/sample_open_polygon.wkt",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "object_count": 1,
+        "geometry_types": {
+          "polygon": 1
+        },
+        "source_types": {
+          "wkt": 1
+        },
+        "event_codes": [
+          "polygon_closed"
+        ]
+      }
+    },
+    {
+      "id": "gpx_track_default",
+      "source": "examples/sample_track.gpx",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "object_count": 1,
+        "geometry_types": {
+          "trajectory": 1
+        },
+        "source_types": {
+          "gpx": 1
+        },
+        "time_range_present": true
+      }
+    },
+    {
+      "id": "trajectory_default",
+      "source": "examples/sample_trajectory.json",
+      "coordinate_system": "EPSG:4326",
+      "expect": {
+        "object_count": 1,
+        "geometry_types": {
+          "trajectory": 1
+        },
+        "ids": [
+          "T001"
+        ],
+        "time_range_present": true
+      }
+    },
+    {
+      "id": "modality_bind_by_id",
+      "source": "examples/sample_points.csv",
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "modality_bindings": [
+          {
+            "source": "examples/sample_modalities.csv",
+            "method": "id",
+            "object_id_field": "id",
+            "modality_id_field": "object_id",
+            "modality_type_field": "modality",
+            "uri_field": "uri",
+            "content_field": "content",
+            "time_field": "time"
+          }
+        ]
+      },
+      "expect": {
+        "object_count": 3,
+        "modality_count": 9,
+        "event_codes": [
+          "modality_binding_applied",
+          "modality_unmatched"
+        ]
+      }
+    },
+    {
+      "id": "cityjson_metadata_only",
+      "source": "examples/sample_city.json",
+      "expect": {
+        "object_count": 1,
+        "source_types": {
+          "cityjson": 1
+        },
+        "geometry_types": {
+          "unknown": 1
+        },
+        "event_codes": [
+          "professional_format_metadata_only"
+        ]
+      }
+    },
+    {
+      "id": "three_d_tiles_metadata_only",
+      "source": "examples/sample_tileset.json",
+      "expect": {
+        "object_count": 1,
+        "source_types": {
+          "3d-tiles": 1
+        },
+        "event_codes": [
+          "professional_format_metadata_only"
+        ]
+      }
+    },
+    {
+      "id": "csv_rule_override_value_field",
+      "source": "examples/sample_points.csv",
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "fields": {
+          "value": "height"
+        }
+      },
+      "expect": {
+        "object_count": 3,
+        "field_map": {
+          "value": "height",
+          "x": "lng",
+          "y": "lat"
+        }
+      }
+    },
+    {
+      "id": "geopackage_deep_points",
+      "source": "examples/sample_points.gpkg",
+      "expect": {
+        "object_count": 3,
+        "valid_count": 3,
+        "geometry_types": {
+          "point": 3
+        },
+        "source_types": {
+          "geopackage": 3
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "geopackage_layer_converted"
+        ]
+      }
+    },
+    {
+      "id": "geotiff_deep_grid",
+      "source": "examples/sample_grid.tif",
+      "requires": [
+        "rasterio"
+      ],
+      "expect": {
+        "object_count": 1,
+        "valid_count": 1,
+        "geometry_types": {
+          "polygon": 1
+        },
+        "source_types": {
+          "geotiff": 1
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "geotiff_converted"
+        ]
+      }
+    },
+    {
+      "id": "pointcloud_las_deep",
+      "source": "examples/sample_cloud.las",
+      "requires": [
+        "laspy"
+      ],
+      "expect": {
+        "object_count": 1,
+        "valid_count": 1,
+        "geometry_types": {
+          "point-cloud": 1
+        },
+        "source_types": {
+          "point-cloud": 1
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "pointcloud_converted"
+        ]
+      }
+    },
+    {
+      "id": "pointcloud_laz_deep",
+      "source": "examples/sample_cloud.laz",
+      "requires": [
+        "laspy",
+        "lazrs"
+      ],
+      "expect": {
+        "object_count": 1,
+        "valid_count": 1,
+        "geometry_types": {
+          "point-cloud": 1
+        },
+        "source_types": {
+          "point-cloud": 1
+        },
+        "event_codes": [
+          "pointcloud_converted"
+        ]
+      }
+    },
+    {
+      "id": "crs_transform_web_mercator",
+      "source": "examples/sample_points.csv",
+      "requires": [
+        "pyproj"
+      ],
+      "coordinate_system": "EPSG:4326",
+      "rules": {
+        "crs": {
+          "target": "EPSG:3857"
+        }
+      },
+      "expect": {
+        "object_count": 3,
+        "valid_count": 3,
+        "crs_labels": [
+          "EPSG:3857"
+        ],
+        "event_codes": [
+          "crs_transformed"
+        ]
+      }
+    },
+    {
+      "id": "shapefile_points_deep",
+      "source": "examples/sample_points.shp",
+      "requires": [
+        "shapefile"
+      ],
+      "expect": {
+        "object_count": 3,
+        "valid_count": 3,
+        "geometry_types": {
+          "point": 3
+        },
+        "source_types": {
+          "shapefile": 3
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "shapefile_converted"
+        ]
+      }
+    },
+    {
+      "id": "shapefile_polygon_deep",
+      "source": "examples/sample_polygons.shp",
+      "requires": [
+        "shapefile"
+      ],
+      "expect": {
+        "object_count": 1,
+        "valid_count": 1,
+        "geometry_types": {
+          "polygon": 1
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "shapefile_converted"
+        ]
+      }
+    },
+    {
+      "id": "kml_places_deep",
+      "source": "examples/sample_places.kml",
+      "expect": {
+        "object_count": 4,
+        "valid_count": 4,
+        "geometry_types": {
+          "point": 1,
+          "polygon": 1,
+          "line": 1,
+          "multi-point": 1
+        },
+        "source_types": {
+          "kml": 4
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "kml_converted"
+        ]
+      }
+    },
+    {
+      "id": "kmz_places_deep",
+      "source": "examples/sample_places.kmz",
+      "expect": {
+        "object_count": 4,
+        "geometry_types": {
+          "point": 1,
+          "polygon": 1,
+          "line": 1,
+          "multi-point": 1
+        },
+        "crs_labels": [
+          "EPSG:4326"
+        ],
+        "event_codes": [
+          "kml_converted"
+        ]
+      }
+    }
+  ]
+}

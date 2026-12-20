@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "GeoDatasSkills ingestion tools",
+    "description": "Deterministic multi-source spatial data ingestion tools (inspect, plan, apply, validate, conservative batch preflight) plus the GeoDatas analyst agent preset.",
+    "detail": "docs/DETAIL.md"
+  }
+}

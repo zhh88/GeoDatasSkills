@@ -1,0 +1,29 @@
+{
+  "name": "@local/geodata-skills-dsh",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH Host tools for deterministic GeoDatasSkills spatial, multimodal and spatiotemporal data ingestion",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "test"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

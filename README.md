@@ -10,11 +10,13 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 → 空间几何解析
 → 时间维度统一
 → 多模态内容绑定
-→ 语义标准化
-→ 坐标转换
+→ 语义字段映射
+→ 坐标质量检查
 → 数据质量校验
 → 统一时空对象模型
 ```
+
+> **能力边界（v0.10.0）**：深度转换支持 CSV / TSV / JSON / GeoJSON / WKT / GPX / 轨迹 / 传感器时序；**GeoPackage**（内置 sqlite3 + WKB）、**GeoTIFF**（可选 `rasterio`）、**LAS/LAZ 点云**（可选 `laspy` + `lazrs`）、**Shapefile**（可选 `pyshp`）、**KML/KMZ**（标准库）为深度适配器。CityJSON / 3D Tiles / glTF 仍为**元数据登记（metadata-only）**。默认 `--coordinate-system` 是源 CRS 标签；在规则中设置 `crs.target` 且安装 `pyproj` 时可做**真实坐标投影**（仅水平 2D，保留 z；不会默认重投影）。字段自动推断基于别名表 + 数值范围启发式，低置信度结果需要确认。
 
 ## 适用数据
 
@@ -23,7 +25,9 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 - GeoJSON Feature / FeatureCollection
 - WKT 点、线、面
 - GPX-like 轨迹
-- Shapefile / GeoPackage / GeoTIFF / LAS-LAZ / KML / CityJSON / 3D Tiles / glTF 元数据识别
+- GeoPackage 要素（点/线/面及 Multi*）、GeoTIFF 栅格元数据与 footprint、LAS/LAZ 点云（头统计 + 抽样点）
+- Shapefile（点/线/面要素 + `.prj` CRS，需可选 `pyshp`）、KML/KMZ（Placemark：点/线/面/MultiGeometry + ExtendedData，无额外依赖）
+- CityJSON / 3D Tiles / glTF 元数据识别（metadata-only）
 - 轨迹数据
 - 传感器时序数据
 - 图片、视频、文本、文档等多模态元数据
@@ -44,6 +48,8 @@ geodataskills examples/sample_points.csv --out outputs/sample_dataset.json
 geodataskills examples/sample_geojson.json --pretty
 geodataskills examples/sample_points.csv --rules examples/sample_rules.json --output-mode compact --pretty
 ```
+
+> 如果 Python 的脚本目录不在 PATH 中，可用 `python -m geodataskills` 代替 `geodataskills`。
 
 Python API：
 
@@ -145,17 +151,66 @@ geodataskills examples/sample_track.gpx --pretty
 geodataskills examples/sample_points.csv --html-report outputs/report.html
 ```
 
+## v0.8 可复现与 Agent 编排能力
+
+- **版本化协议**：`UnifiedDataSet` 当前 `schema_version: "1.1"`（v0.9 新增 `point-cloud` 几何与渲染类型），`RuleProfile`、`Ingest Manifest` 为 `1.0`。JSON Schema 位于 `src/geodataskills/schemas/`，可 `geodataskills schemas --out schemas/` 导出。
+- **可复现 manifest**：记录输入字节哈希、有效规则哈希、引擎版本、输出内容哈希与统计；`--manifest` 写出。
+- **确定性 Agent 流程**：`inspect`（schema 画像 + 候选映射证据）→ `plan`（带置信度的规则草案）→ 人工确认 → `apply`（job 目录：`dataset.json` / `report.html` / `manifest.json`）→ `validate`（结构与 manifest 校验）。
+- **DSH Skill**：见 `skill/geodata-ingest/SKILL.md`。
+- **修复**：`compact` 输出保留 `modality` 与 `semantic`；`.tif/.tiff` 根据内容判断 GeoTIFF 或普通图片；坐标反转警告去重；导出字典中的 bbox 统一为 JSON 数组。
+
+Agent-oriented CLI：
+
+```bash
+geodataskills inspect examples/sample_points.csv --coordinate-system EPSG:4326
+geodataskills plan examples/sample_points.csv --coordinate-system EPSG:4326
+# 把 plan 输出里的 draft_rules 保存为 rules.json 后：
+geodataskills apply examples/sample_points.csv --rules rules.json --out-dir outputs/demo
+geodataskills validate outputs/demo/dataset.json --manifest outputs/demo/manifest.json
+geodataskills schemas --out schemas/
+```
+
+规则由 Agent 带证据和置信度提出、由本仓库的确定性引擎执行；引擎不调用任何 LLM。
+
+## v0.9 深度适配器、真实 CRS 投影、DSH Host 工具与批处理
+
+- **GeoPackage 深度适配器**（`adapters/geopackage.py`）：标准库 sqlite3 + WKB 解码，支持点/线/面/Multi*，读取 SRS 标签（如 `EPSG:4326`），无额外依赖。
+- **GeoTIFF 深度适配器**（`adapters/geotiff.py`，可选 `rasterio`）：输出 footprint 多边形（`geometry.type=polygon`）与栅格属性（宽高、波段、dtype、nodata、CRS、transform、overview、band 抽样统计等）；缺少 `rasterio` 时降级为 metadata-only。
+- **点云深度适配器**（`adapters/pointcloud.py`，可选 `laspy` + `lazrs`）：LAS/LAZ 头统计、分类计数、CRS，以及 `geometry.type="point-cloud"` 的抽样点（默认最多 5000 点，抽样信息在 `attributes.sample` 中显式标注）；缺少依赖时降级为 metadata-only。
+- **真实 CRS 投影**：`rules.crs = {"source":"EPSG:4326","target":"EPSG:3857","always_xy":true}`（`source` 可省，取 `coordinate_system`）。需要 `pyproj`；只做水平 2D 变换并保留 z；未设置 `target` 时不会重投影。示例：
+
+  ```python
+  dataset = skill.ingest(
+      "examples/sample_points.csv",
+      coordinate_system="EPSG:4326",
+      rules={"crs": {"target": "EPSG:3857"}},
+  )
+  ```
+
+- **DSH Host 工具 bundle**：`dsh/geodata-bundle/` 提供 `geodata_inspect` / `geodata_plan` / `geodata_apply` / `geodata_validate` / `geodata_batch` 五个工具（安装与验证见该目录 README；已在本机 DSH profile 安装并实测可用）。
+- **多源批处理**：`geodataskills batch <batch.json|目录> --out-dir <out>`（默认只预检；`--apply` 只自动执行没有 `needs_confirmation` 的源），配合 Skill 的 subagent 协议使用。
+- **可选依赖**：`pip install -e ".[formats]"`（pyproj + rasterio + laspy + lazrs + pyshp）；`[dev]` 已包含全部用于跑完整测试。
+- 合成样例：`examples/sample_points.gpkg`、`sample_grid.tif`、`sample_cloud.las/.laz`；生成脚本见 `examples/make_professional_samples.py`。
+
+## v0.10 Shapefile/KML 适配器、geodata preset 与 DSH workflow 模板
+
+- **Shapefile 深度适配器**（`adapters/shapefile.py`，可选 `pyshp`）：点/线/面/Multi*，DBF 属性（`.cpg` 编码识别，无 `.cpg` 时 UTF-8 → GBK 回退），`.prj` 经 pyproj 或正则得到 `EPSG:xxxx` 标签；缺少 `pyshp` 时降级 metadata-only。
+- **KML / KMZ 深度适配器**（`adapters/kml.py`，无额外依赖）：标准库 `xml.etree` + `zipfile`；读取 Placemark 的 Point / LineString / Polygon / MultiGeometry，`name`/`description`/`ExtendedData`/`TimeStamp`，坐标按 WGS84 `EPSG:4326` 标注；KMZ 读取包内 `.kml`（优先 `doc.kml`）。
+- **DSH `geodata` agent preset**：同一 bundle 的 `preset-geodata` 行（显示名 **GeoDatas analyst**，`id: geodata`，roster order 6），角色为确定性空间数据接入 Agent，内置 geodata-ingest Skill 引用、geodata_* 工具（Host 级）、文件/终端/子 agent/workflow 能力；不加载 web 工具。可在新会话的 preset 选择器中选择它。
+- **DSH workflow 模板**：`dsh/workflows/geodata-batch-review.workflow.js`——把批次中 `needs_review` 源按每波 ≤8 个扇出给 subagent 只读复核，结构化返回 summary/questions/suggested_rule_changes，并聚合问题；`build-args-from-batch.mjs` 从 `batch_report.json` 生成 args；已通过 Node 模拟测试并在本会话用 DSH `workflow` 工具实跑（2 个源，2 个 child 全部完成，0 失败）。见 `dsh/workflows/README.md`。
+- **新增合成样例**：`examples/sample_points.shp/.dbf/.shx/.prj/.cpg`、`sample_polygons.shp`、`sample_places.kml`、`sample_places.kmz`。
+
 ## 专业格式适配策略
 
-专业 GIS / 三维格式通常需要较重的可选依赖。GeoDatasSkills 会先完成格式识别和 metadata-only 注册，并在报告中给出依赖建议。
+专业 GIS / 三维格式通常需要较重的可选依赖。GeoDatasSkills 会先完成格式识别；有深度适配器的格式按下列方式转换，其余保持 metadata-only 并在报告中给出依赖建议。
 
-| 格式 | 识别 | 深度转换建议 |
-|---|---:|---|
-| Shapefile | 支持 | `geopandas` / `pyshp` |
-| GeoPackage | 支持 | `geopandas` |
-| GeoTIFF | 支持 | `rasterio` |
-| LAS/LAZ | 支持 | `laspy` |
-| KML/KMZ | 支持 | `fastkml` |
+| 格式 | 状态 | 说明 |
+|---|---|---|
+| GeoPackage | **深度支持**（无额外依赖） | sqlite3 + WKB；要素级属性；SRS → `EPSG:xxxx` 标签 |
+| GeoTIFF | **深度支持**（需 `rasterio`） | footprint 多边形 + 栅格元数据 + band 抽样统计 |
+| LAS/LAZ | **深度支持**（需 `laspy`；LAZ 需 `lazrs`） | 头统计 + 点云抽样几何（`point-cloud`）+ CRS |
+| Shapefile | **深度支持**（需 `pyshp`） | 点/线/面/Multi* + DBF 属性 + `.prj` CRS 标签 |
+| KML/KMZ | **深度支持**（无额外依赖） | Placemark 几何 + ExtendedData/描述/时间文本 + WGS84 |
 | CityJSON | metadata-only | 后续可解析 CityObjects |
 | 3D Tiles | metadata-only | 后续可解析 tileset 层级 |
 | glTF/GLB | metadata-only | 后续可解析 mesh 与节点 |
@@ -233,8 +288,28 @@ src/geodataskills/
   normalize.py     # 标准化转换
   quality.py       # 数据质量校验
   skill.py         # Skill 主入口
-  cli.py           # 命令行工具
+  cli.py           # 命令行工具（legacy ingest + inspect/plan/apply/validate/schemas）
+  versioning.py    # 版本常量与 schema_version 校验
+  contracts.py     # JSON Schema 合约加载 / 导出 / 校验
+  manifest.py      # 可复现 Ingest Manifest
+  planner.py       # inspect / plan：schema 画像、候选映射证据、规则草案
+  evals.py         # golden eval 运行器
+  schemas/         # 版本化 JSON Schema（随包分发）
+
+skill/geodata-ingest/   # DSH Skill（工作流、规则速查、产物说明）
+evals/cases.json        # 公开 golden 用例（仅合成数据）
+docs/OPEN-CORE.md       # 社区版 / 商业层边界
 ```
+
+> 商业策略、定价假设、专利候选清单、商业许可 / NDA / 专利披露草案等内部材料由权利人私有保管，不随公开仓库分发（本地放在被 `.gitignore` 忽略的 `private/`）。
+
+## 许可、商标与商业边界
+
+- 社区内核采用 MIT，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+- 商业层（行业规则包、深度适配器商业增强、私有评测集、工作台等）不在此 MIT 仓库分发，见 [docs/OPEN-CORE.md](docs/OPEN-CORE.md)。
+- “GeoDatasSkills”名称与标识的使用见 [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md)；fork 请使用不同名称并注明非官方。
+- 外部贡献请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CLA.md](CLA.md)。
+- 内部知识产权登记清单、商业许可 / NDA / 专利披露草案由权利人私有保管，不随公开仓库分发。
 
 ## 技术价值
 
@@ -247,14 +322,18 @@ GeoDatasSkills 可以作为 Web 端空间大数据三维建模系统的第一层
 - 动态 LOD 调度
 - 资源回收与性能监测
 
-## 运行测试
+## 运行测试与回归
 
 ```bash
-python -m unittest discover -s tests -p "test*_unittest.py" -v
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python evals/run_evals.py --pretty
 ```
 
-如果安装了 `pytest`，也可以运行：
+未安装为可编辑包时，可设置 `PYTHONPATH=src`（PowerShell：`$env:PYTHONPATH='src'`）后运行
+`python -m unittest discover -s tests -p "test*.py" -v`。
 
-```bash
-pytest
-```
+- 单元测试位于 `tests/`。
+- 公开 golden 用例位于 `evals/cases.json`，共 24 个场景：15 个基线 + GeoPackage / GeoTIFF / LAS / LAZ / CRS 投影 5 个 + Shapefile 点/面、KML、KMZ 4 个；需要可选依赖的用例在依赖缺失时会标记 `skipped`。
+- DSH 工具层的纯 Node 测试：`node dsh/geodata-bundle/test/run.mjs`；workflow 模板测试：`node dsh/workflows/test/run.mjs`。
+- 贡献规范与 CLA 见 [CONTRIBUTING.md](CONTRIBUTING.md)。

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
 import time
@@ -25,6 +28,7 @@ from .models import (
     UnifiedSpatialObject,
 )
 from .modality import apply_modality_bindings
+from .crs import transform_objects
 from .geometry import clean_coordinates
 from .parsers import geojson_features
 from .quality import validate_object
@@ -46,11 +50,12 @@ def normalize_loaded(
 ) -> UnifiedDataSet:
     rules = rules or RuleProfile()
     imported_at = int(time.time() * 1000)
+    effective_coordinate_system = coordinate_system or rules.crs.source
     source_meta = DataSourceMeta(
         source_id=dataset_id or str(uuid.uuid4()),
         source_type=source_type,
         original_name=original_name,
-        coordinate_system=coordinate_system,
+        coordinate_system=effective_coordinate_system,
         imported_at=imported_at,
     )
 
@@ -84,24 +89,28 @@ def normalize_loaded(
         objects = normalize_modality_only(data, source_meta)
         report = TransformReport(input_count=1, output_count=len(objects))
     elif source_type in {"shapefile", "geopackage", "geotiff", "point-cloud", "kml", "cityjson", "3d-tiles", "gltf"}:
-        objects = normalize_professional_metadata(data, source_meta)
-        report = TransformReport(
-            input_count=1,
-            output_count=len(objects),
-            events=[
-                TransformEvent(
-                    level="warning",
-                    code="professional_format_metadata_only",
-                    message=f"{source_type} was registered as metadata-only; deep conversion requires a specialized adapter.",
-                )
-            ],
-        )
+        objects, report = normalize_professional_payload(data, source_meta, rules)
     else:
         objects = []
         report = TransformReport(events=[TransformEvent(level="warning", code="unsupported_source", message=f"Unsupported source type: {source_type}")])
 
     if rules.modality_bindings:
         apply_modality_bindings(objects, rules.modality_bindings, report)
+
+    if rules.crs.target:
+        source_crs = rules.crs.source or effective_coordinate_system
+        if source_crs is None and objects:
+            references = {obj.geometry.spatial_ref for obj in objects if obj.geometry.spatial_ref}
+            if len(references) == 1:
+                source_crs = next(iter(references))
+        report.events.extend(
+            transform_objects(
+                objects,
+                source_crs,
+                rules.crs.target,
+                always_xy=rules.crs.always_xy,
+            )
+        )
 
     for obj in objects:
         if obj.quality is None:
@@ -338,6 +347,71 @@ def normalize_modality_only(data: dict[str, Any], source_meta: DataSourceMeta) -
             render=RenderHint(preferred_geometry="billboard" if modality_type in {"image", "video"} else "unknown"),
         )
     ]
+
+
+def normalize_professional_payload(
+    data: dict[str, Any],
+    source_meta: DataSourceMeta,
+    rules: RuleProfile | None = None,
+) -> tuple[list[UnifiedSpatialObject], TransformReport]:
+    """Normalize a deep adapter payload, or fall back to metadata-only registration."""
+
+    if isinstance(data, dict) and data.get("adapter_status") == "converted" and isinstance(data.get("objects"), list):
+        objects: list[UnifiedSpatialObject] = []
+        events: list[TransformEvent] = []
+        for event in data.get("events", []):
+            if isinstance(event, dict):
+                events.append(
+                    TransformEvent(
+                        level=event.get("level", "info"),
+                        code=event.get("code", "adapter_event"),
+                        message=str(event.get("message", "")),
+                    )
+                )
+        for index, item in enumerate(data.get("objects", [])):
+            geometry_in = item.get("geometry") or {}
+            coordinates = geometry_in.get("coordinates", [])
+            raw_bbox = geometry_in.get("bbox")
+            bbox = tuple(raw_bbox) if raw_bbox else compute_bbox_from_coordinates(coordinates)
+            render_in = item.get("render")
+            render = RenderHint(**render_in) if isinstance(render_in, dict) else RenderHint()
+            obj = UnifiedSpatialObject(
+                id=str(item.get("id") or f"{source_meta.source_id}-{index}"),
+                source=source_meta,
+                geometry=UnifiedGeometry(
+                    type=geometry_in.get("type", "unknown"),
+                    coordinates=coordinates,
+                    bbox=bbox,
+                    altitude=geometry_in.get("altitude"),
+                    spatial_ref=geometry_in.get("spatial_ref") or source_meta.coordinate_system,
+                ),
+                attributes=dict(item.get("attributes") or {}),
+                render=render,
+            )
+            obj.quality = validate_object(obj, rules)
+            objects.append(obj)
+        report = TransformReport(
+            input_count=int(data.get("input_count") or len(objects)),
+            output_count=len(objects),
+            events=events,
+        )
+        return objects, report
+
+    objects = normalize_professional_metadata(data, source_meta)
+    note = data.get("note") if isinstance(data, dict) else None
+    report = TransformReport(
+        input_count=1,
+        output_count=len(objects),
+        events=[
+            TransformEvent(
+                level="warning",
+                code="professional_format_metadata_only",
+                message=note
+                or f"{source_meta.source_type} was registered as metadata-only; deep conversion requires a specialized adapter.",
+            )
+        ],
+    )
+    return objects, report
 
 
 def normalize_professional_metadata(data: dict[str, Any], source_meta: DataSourceMeta) -> list[UnifiedSpatialObject]:

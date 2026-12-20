@@ -1,0 +1,76 @@
+# Changelog
+
+## 0.10.0 (2026-12-20)
+
+### Added
+
+- **Shapefile deep adapter** (`adapters/shapefile.py`, optional `pyshp`): point/line/polygon/Multi* features, DBF attributes (`.cpg` encoding, UTF-8 → GBK fallback), `.prj` CRS label via pyproj or a regex fallback; `shapefile_converted` event; missing dependency degrades to metadata-only. `OPTIONAL_DEPENDENCIES["shapefile"]` is now `["shapefile"]` (the pyshp import name).
+- **KML / KMZ deep adapter** (`adapters/kml.py`, standard library): Point / LineString / Polygon / MultiGeometry placemarks, `name` / `description` / `StyleUrl` / `ExtendedData` / `TimeStamp` / `TimeSpan` text as attributes, WGS84 `EPSG:4326`; KMZ reads all `.kml` entries, preferring `doc.kml`; `kml_converted` event.
+- **`geodata` DSH agent preset** in `dsh/geodata-bundle/cordis.patch.yml`: `id: geodata`, display name "GeoDatas analyst", order 6, focused persona and tools (fs/shell/search/skills/subagents/workflow/todo/present), no web tools. Loaded by the installed bundle (row `include:preset-geodata`, active).
+- **DSH workflow template**: `dsh/workflows/geodata-batch-review.workflow.js` (waves of ≤8 sources, structured review schema, null-child handling, question aggregation), `dsh/workflows/build-args-from-batch.mjs` (batch report → workflow args), `dsh/workflows/README.md`, `example-call.json`, and `dsh/workflows/test/run.mjs` (syntax + behavior simulation). Verified live through the DSH `workflow` tool with 2 sources (2 reviewed, 0 failed).
+- **Synthetic samples**: `examples/sample_points.shp` (+ .dbf/.shx/.prj/.cpg), `sample_polygons.shp`, `sample_places.kml`, `sample_places.kmz`; generator extended.
+- New optional extra `shapefile = ["pyshp>=2.3"]`; `formats` and `dev` now include pyshp.
+- New tests `tests/test_shapefile_kml_unittest.py`; golden evals grown to 24 (Shapefile points/polygon, KML, KMZ).
+
+### Fixed
+
+- **Reproducible content hash**: `dataset_content_sha256()` / manifest verification now exclude the volatile `source.imported_at` wall-clock timestamp, so repeated ingest with the same input, rules, engine version and pinned dataset id produces identical manifest metadata hashes; manifest/verify stay consistent. Added a regression test and confirmed the full suite is stable across repeated runs.
+
+### Changed
+
+- `professional.load_professional_source` dispatches Shapefile and KML to deep adapters; metadata-only formats are now CityJSON / 3D Tiles / glTF.
+- `planner` treats Shapefile/KML as geometry-native adapters (adapter CRS recognized; no false x/y confirmation).
+- Version bumped to `0.10.0`; model schema stays `1.1`.
+- README, docs/OPEN-CORE, DSH bundle DETAIL/README and the installed geodata-ingest skill updated for the new adapters, preset and workflow template.
+
+## 0.9.0 (2026-12-20)
+
+### Added
+
+- **Deep geo adapters**:
+  - GeoPackage (standard-library sqlite3 + WKB decoder): features from all feature layers, attributes, `EPSG:...` SRS labels, point/line/polygon and Multi* geometries.
+  - GeoTIFF via optional `rasterio`: footprint polygon, raster metadata (`width`, `height`, `band_count`, `dtypes`, `nodata`, `crs`, `resolution`, `transform`, tags, overviews) and bounded band statistics.
+  - LAS/LAZ point clouds via optional `laspy` (+ `lazrs`): header statistics, classification counts, CRS and a bounded point sample as `point-cloud` geometry (sampling noted in `attributes.sample`).
+  - Missing optional dependencies degrade to `metadata-only` payloads with structured dependency status.
+- **Real CRS transformation**: `rules.crs = {source?, target, always_xy}` using optional `pyproj`; transforms object geometries in place (horizontal 2D, z preserved), updates bbox and `spatial_ref`, emits `crs_transformed` report event. `coordinate_system` now also falls back to `rules.crs.source`. Clear errors for missing source CRS / invalid CRS / missing pyproj.
+- **Unified model v1.1**: new `point-cloud` geometry type and render `preferred_geometry` value; JSON Schema updated (still `unified-dataset-v1.schema.json`).
+- **DSH Host tool bundle** in `dsh/geodata-bundle/`: `geodata_inspect`, `geodata_plan`, `geodata_apply`, `geodata_validate`, `geodata_batch` (installed into the local DSH profile and exercised live via DSH tool calls). Pure-Node tool test `dsh/geodata-bundle/test/run.mjs`.
+- **Deterministic multi-source batch** CLI: `geodataskills batch <batch.json|dir> --out-dir <dir> [--apply] [--base-dir <dir>]`; default preflight only; `--apply` converts only sources with no `needs_confirmation`. Per-source `plan.json`, optional job artifacts, and `batch_report.json`.
+- **Agent orchestration docs**: `skill/geodata-ingest/references/batch.md` (batch manifest, subagent prompt template, lead aggregation protocol); `skill/README.md` updated.
+- **New optional extras** in `pyproject.toml`: `crs`, `geotiff`, `pointcloud`, `formats`; `dev` now includes all format extras so the full test suite runs.
+- **Synthetic professional samples** + generator: `examples/sample_points.gpkg`, `sample_grid.tif`, `sample_cloud.las`, `sample_cloud.laz`, `examples/make_professional_samples.py`, `examples/sample_batch.json`.
+- New tests: adapters (`tests/test_adapters_unittest.py`), CRS (`tests/test_crs_unittest.py`), batch (`tests/test_batch_unittest.py`); golden evals grown to 20 with optional-dependency `skipped` support.
+
+### Changed
+
+- `inspect` / `plan` understand converted adapter payloads (metadata-only flag, adapter CRS/geometry types, no false x/y confirmation for adapter sources).
+- `normalize_loaded` wires professional payloads through `normalize_professional_payload` and applies `rules.crs.target` after modality binding.
+- `apply` now always writes the effective `rules.json` into the job directory; shared `jobs.apply_job` helper used by CLI and batch.
+- Version bumped to `0.9.0`; model schema version bumped to `1.1` (dataset export `schema_version` expected by goldens updated).
+- README capability boundary now lists GeoPackage / GeoTIFF / point cloud as deep adapters and describes real CRS transformation.
+
+## 0.8.0 (2026-12-20)
+
+### Added
+
+- **Versioned contracts**: `UnifiedDataSet.schema_version`, `RuleProfile.schema_version` (via `RuleProfile.to_dict()`), `Ingest Manifest v1`; JSON Schemas shipped in `src/geodataskills/schemas/` and exportable via `geodataskills schemas --out <dir>`.
+- **Reproducible manifests**: `build_manifest()` / `verify_manifest()` and CLI `--manifest`; records input byte hash, effective rules hash, engine version, canonical output content hash and quality counts.
+- **Agent-oriented deterministic workflow**: `inspect`, `plan`, `apply`, `validate` CLI subcommands with bounded JSON output, plus `python -m geodataskills` entry point.
+- **DSH Skill**: `skill/geodata-ingest/` (inspect → plan → confirm → apply → validate; red lines and references). Installed into the local DSH skills directory as `geodata-ingest`.
+- **Golden eval harness**: `evals/cases.json` (15 baseline cases) + `evals/run_evals.py` + `src/geodataskills/evals.py`.
+- **Open-source hygiene**: MIT `LICENSE`, `NOTICE`, SPDX headers on all Python files, `CONTRIBUTING.md`, `CLA.md`, `TRADEMARK_POLICY.md`, `docs/OPEN-CORE.md`. Internal commercial/licensing/patent drafts stay in the maintainer's private storage (not in this public repository).
+- New synthetic fixture `examples/sample_gaps.csv`.
+
+### Fixed
+
+- `compact` output no longer drops `modality` / `semantic` and now carries `schema_version`.
+- `.tif` / `.tiff` detection inspects TIFF tags: GeoTIFF tags → `geotiff`, plain TIFF → `image` (non-existent paths keep the extension-based default).
+- Duplicate "coordinate may be latitude/longitude reversed" warning removed.
+- Export dicts convert geometry `bbox` tuples to JSON arrays, so they validate directly as JSON.
+- HTML report test no longer shares the repository `outputs/` directory.
+
+### Changed
+
+- `dataset_to_dict` adds `schema_version` to dataset exports; compact objects now include `modality` and `semantic` (update consumers that asserted they were absent).
+- README states capability boundaries explicitly: professional GIS/3D formats remain metadata-only; no CRS reprojection is implemented.
+- Added dev extras: `jsonschema>=4` (`pytest>=8` already present).

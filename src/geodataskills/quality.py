@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
 from .coordinates import compute_bbox_from_coordinates, coordinate_warnings

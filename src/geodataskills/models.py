@@ -1,7 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
+
+from .versioning import MODEL_SCHEMA_VERSION
 
 
 SourceType = Literal[
@@ -40,6 +45,7 @@ GeometryType = Literal[
     "voxel",
     "mesh",
     "trajectory",
+    "point-cloud",
     "unknown",
 ]
 
@@ -54,6 +60,7 @@ RenderGeometry = Literal[
     "mesh",
     "voxel",
     "billboard",
+    "point-cloud",
     "unknown",
 ]
 
@@ -202,6 +209,7 @@ class UnifiedDataSet:
     time_range: DatasetTimeRange | None = None
     statistics: DatasetStatistics | None = None
     report: TransformReport | None = None
+    schema_version: str = MODEL_SCHEMA_VERSION
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

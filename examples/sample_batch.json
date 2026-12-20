@@ -1,0 +1,10 @@
+{
+  "batch_id": "sample-batch",
+  "coordinate_system": "EPSG:4326",
+  "sources": [
+    { "id": "points", "source": "sample_points.csv" },
+    { "id": "geojson", "source": "sample_geojson.json" },
+    { "id": "gaps", "source": "sample_gaps.csv" },
+    { "id": "cityjson", "source": "sample_city.json" }
+  ]
+}

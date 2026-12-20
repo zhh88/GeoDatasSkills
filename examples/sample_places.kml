@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>GeoDatasSkills synthetic sample</name>
+    <Placemark id="kml-1">
+      <name>Risk zone A</name>
+      <description>Synthetic warning point</description>
+      <TimeStamp><when>2026-06-20T10:00:00Z</when></TimeStamp>
+      <ExtendedData>
+        <Data name="risk"><value>82</value></Data>
+        <Data name="category"><value>risk-area</value></Data>
+      </ExtendedData>
+      <Point><coordinates>120.1201,30.2501,12</coordinates></Point>
+    </Placemark>
+    <Placemark id="kml-2">
+      <name>Risk polygon</name>
+      <ExtendedData><Data name="risk"><value>75</value></Data></ExtendedData>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing><coordinates>120.10,30.20,0 120.20,30.20,0 120.20,30.30,0 120.10,30.20,0</coordinates></LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark id="kml-3">
+      <name>Inspection route</name>
+      <LineString><coordinates>120.10,30.20,0 120.12,30.22,0 120.16,30.25,0</coordinates></LineString>
+    </Placemark>
+    <Placemark id="kml-4">
+      <name>Two sensors</name>
+      <MultiGeometry>
+        <Point><coordinates>120.1201,30.2501,0</coordinates></Point>
+        <Point><coordinates>120.1240,30.2530,0</coordinates></Point>
+      </MultiGeometry>
+    </Placemark>
+  </Document>
+</kml>

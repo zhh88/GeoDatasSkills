@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from pathlib import Path
 import unittest
 
@@ -66,8 +69,11 @@ class RuleDrivenIngestionTests(unittest.TestCase):
 
         self.assertIn("objects", result)
         self.assertIn("report", result)
+        self.assertIn("schema_version", result)
         self.assertNotIn("source", result["objects"][0])
-        self.assertNotIn("semantic", result["objects"][0])
+        # Compact mode may omit provenance, but must stay lossless for semantics.
+        self.assertIn("modality", result["objects"][0])
+        self.assertEqual(result["objects"][0]["semantic"]["category"], "risk-area")
 
 
 if __name__ == "__main__":

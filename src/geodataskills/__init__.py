@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from .models import (
     DataQuality,
     DataSourceMeta,
@@ -11,9 +14,11 @@ from .models import (
 )
 from .rules import FilterRule, OutputRules, RuleProfile, ValidationRules
 from .skill import GeoDataIngestionSkill
+from .versioning import __version__
 from .visualization import export_html_report
 
 __all__ = [
+    "__version__",
     "DataQuality",
     "DataSourceMeta",
     "GeoDataIngestionSkill",

@@ -9,3 +9,18 @@ venv/
 dist/
 build/
 outputs/
+
+# Private / commercial assets (see docs/OPEN-CORE.md)
+private/
+evals/private/
+rules/private/
+secrets/
+.env
+.env.*
+*.pem
+*.key
+*.local
+
+# Local diagnostics / scratch
+.dsh-acl-recovery/
+outputs/

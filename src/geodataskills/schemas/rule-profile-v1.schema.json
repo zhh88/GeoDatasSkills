@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://geodataskills.dev/schemas/rule-profile-v1.schema.json",
+  "title": "GeoDatasSkills RuleProfile v1",
+  "description": "Versioned contract for the declarative input-rules-output profile. All sections are optional; omitted values use the engine defaults. RuleProfile.to_dict() returns the effective profile with defaults filled in.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "fields": {
+      "type": "object",
+      "description": "Explicit role -> source field mapping. Known roles: id, x, y, z, time, value, type, image, video, text.",
+      "additionalProperties": { "type": "string" }
+    },
+    "defaults": { "type": "object" },
+    "filters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field"],
+        "additionalProperties": false,
+        "properties": {
+          "field": { "type": "string" },
+          "op": { "type": "string", "enum": ["eq", "ne", "gt", "gte", "lt", "lte", "in", "not_in", "exists", "missing"], "default": "eq" },
+          "value": {}
+        }
+      }
+    },
+    "unit_conversions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "from_unit", "to_unit"],
+        "additionalProperties": false,
+        "properties": {
+          "field": { "type": "string" },
+          "from_unit": { "type": "string" },
+          "to_unit": { "type": "string" }
+        }
+      }
+    },
+    "attribute_include": { "type": "array", "items": { "type": "string" } },
+    "attribute_exclude": { "type": "array", "items": { "type": "string" } },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "close_polygons": { "type": "boolean" },
+        "remove_duplicate_points": { "type": "boolean" },
+        "sort_trajectory_by_time": { "type": "boolean" }
+      }
+    },
+    "crs": {
+      "type": "object",
+      "description": "Optional real CRS transformation. source defaults to coordinate_system; target enables pyproj reprojection (optional extra 'crs').",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": ["string", "null"] },
+        "target": { "type": ["string", "null"] },
+        "always_xy": { "type": "boolean" }
+      }
+    },
+    "modality_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "type": "string" },
+          "method": { "type": "string", "enum": ["id", "nearest"] },
+          "object_id_field": { "type": "string" },
+          "modality_id_field": { "type": "string" },
+          "x_field": { "type": ["string", "null"] },
+          "y_field": { "type": ["string", "null"] },
+          "modality_type_field": { "type": ["string", "null"] },
+          "uri_field": { "type": ["string", "null"] },
+          "content_field": { "type": ["string", "null"] },
+          "time_field": { "type": ["string", "null"] },
+          "max_distance": { "type": ["number", "null"] }
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": { "type": "array", "items": { "type": "string" } },
+        "missing_policy": { "type": "string", "enum": ["invalid", "drop", "default", "keep"] },
+        "coordinate_range": { "type": "string", "enum": ["auto", "lnglat", "cartesian"] },
+        "allow_invalid": { "type": "boolean" }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "enum": ["compact", "standard", "full", "debug"] },
+        "drop_empty": { "type": "boolean" },
+        "include_report": { "type": "boolean" },
+        "include_raw_attributes": { "type": "boolean" },
+        "summary": { "type": "boolean" }
+      }
+    }
+  }
+}

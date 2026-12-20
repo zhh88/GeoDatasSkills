@@ -1,4 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from pathlib import Path
+import tempfile
 import unittest
 
 from geodataskills import GeoDataIngestionSkill
@@ -40,15 +44,14 @@ class ProfessionalAndVisualizationTests(unittest.TestCase):
 
     def test_html_report_export(self) -> None:
         dataset = self.skill.ingest(ROOT / "examples" / "sample_points.csv")
-        target = ROOT / "outputs" / "test_report.html"
-        self.skill.export_html_report(dataset, target, title="Test Report")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "test_report.html"
+            self.skill.export_html_report(dataset, target, title="Test Report")
 
-        text = target.read_text(encoding="utf-8")
-        self.assertIn("Test Report", text)
-        self.assertIn("二维空间预览", text)
-        self.assertIn("三维数值预览", text)
-        target.unlink()
-        target.parent.rmdir()
+            text = target.read_text(encoding="utf-8")
+            self.assertIn("Test Report", text)
+            self.assertIn("二维空间预览", text)
+            self.assertIn("三维数值预览", text)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "GeoDatasSkills 数据接入工具",
+    "description": "面向多源空间数据接入的确定性工具（检查、规则草案、执行、校验、保守批处理预检）以及 GeoDatas 数据接入 Agent 预设。",
+    "detail": "docs/DETAIL.md"
+  }
+}

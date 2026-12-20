@@ -1,7 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
+
+from .versioning import RULE_SCHEMA_VERSION, check_schema_version
 
 
 FilterOp = Literal["eq", "ne", "gt", "gte", "lt", "lte", "in", "not_in", "exists", "missing"]
@@ -49,6 +54,19 @@ class GeometryRules:
 
 
 @dataclass(slots=True)
+class CrsRules:
+    """Optional coordinate reference transformation.
+
+    ``source`` defaults to the ingest ``coordinate_system`` label. When
+    ``target`` is set, geometries are transformed with pyproj (optional extra).
+    """
+
+    source: str | None = None
+    target: str | None = None
+    always_xy: bool = True
+
+
+@dataclass(slots=True)
 class ModalityBindingRule:
     source: str
     method: BindMethod = "id"
@@ -72,14 +90,23 @@ class RuleProfile:
     attribute_include: list[str] = field(default_factory=list)
     attribute_exclude: list[str] = field(default_factory=list)
     geometry: GeometryRules = field(default_factory=GeometryRules)
+    crs: CrsRules = field(default_factory=CrsRules)
     modality_bindings: list[ModalityBindingRule] = field(default_factory=list)
     validation: ValidationRules = field(default_factory=ValidationRules)
     output: OutputRules = field(default_factory=OutputRules)
+    schema_version: str = RULE_SCHEMA_VERSION
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize to a JSON-ready dict, including all effective defaults."""
+        return asdict(self)
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any] | None) -> "RuleProfile":
         if not raw:
             return cls()
+        if not isinstance(raw, dict):
+            raise ValueError("RuleProfile must be a JSON object")
+        schema_version = check_schema_version(raw.get("schema_version"), RULE_SCHEMA_VERSION, "RuleProfile")
         filters = [
             FilterRule(field=item["field"], op=item.get("op", "eq"), value=item.get("value"))
             for item in raw.get("filters", [])
@@ -105,6 +132,7 @@ class RuleProfile:
             for item in raw.get("unit_conversions", [])
         ]
         geometry_raw = raw.get("geometry", {})
+        crs_raw = raw.get("crs", {}) or {}
         validation_raw = raw.get("validation", {})
         output_raw = raw.get("output", {})
         return cls(
@@ -133,6 +161,12 @@ class RuleProfile:
                 include_raw_attributes=output_raw.get("include_raw_attributes", True),
                 summary=output_raw.get("summary", True),
             ),
+            crs=CrsRules(
+                source=crs_raw.get("source"),
+                target=crs_raw.get("target"),
+                always_xy=crs_raw.get("always_xy", True),
+            ),
+            schema_version=schema_version,
         )
 
 

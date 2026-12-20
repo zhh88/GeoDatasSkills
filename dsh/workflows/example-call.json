@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "name": "geodata-batch-review",
+    "description": "Read-only review of GeoDatasSkills batch sources that need confirmation",
+    "phases": [
+      {
+        "title": "source review",
+        "detail": "One child per source reads its plan and returns questions plus suggested rule changes"
+      }
+    ]
+  },
+  "script": "<contents of dsh/workflows/geodata-batch-review.workflow.js>",
+  "args": {
+    "batchId": "sample-batch",
+    "concurrency": 8,
+    "sources": [
+      {
+        "id": "sample_points",
+        "source": "C:/path/to/GeoDatasSkills/examples/sample_points.csv",
+        "plan": "C:/path/to/GeoDatasSkills/outputs/dsh-review-demo/sample_points/plan.json",
+        "needsConfirmation": ["crs"]
+      }
+    ]
+  }
+}

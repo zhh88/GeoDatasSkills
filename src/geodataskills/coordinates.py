@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 GeoDatasSkills contributors
+
 from __future__ import annotations
 
 import math
@@ -42,8 +45,6 @@ def coordinate_warnings(x: float | None, y: float | None, *, expected: str = "au
     if expected == "lnglat" and not looks_lnglat:
         warnings.append("coordinate outside longitude/latitude range")
     if expected in {"auto", "lnglat"} and looks_reversed_lnglat:
-        warnings.append("coordinate may be latitude/longitude reversed")
-    if expected == "auto" and abs(x) <= 90 and abs(y) > 90 and abs(y) <= 180:
         warnings.append("coordinate may be latitude/longitude reversed")
     return warnings
 
