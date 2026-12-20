@@ -2,6 +2,18 @@
 
 本手册给出可以在 5 分钟内跑通、又适合录屏或现场演示的操作路径。所有数据均为仓库内置的合成样例，不涉及客户数据。
 
+## 视觉预览（真实运行输出）
+
+![GeoDatasSkills 主演示路径：inspect → plan → apply → validate](assets/demo-pipeline.png)
+
+![3 行 CSV → 统一时空对象模型：每个点带有风险与高程标注](assets/demo-map.png)
+
+![由 outputs/walkthrough/points-job/report.html 真实截取的统一时空对象报告](assets/demo-report.png)
+
+▶ [观看 13 秒演示视频（MP4）](assets/demo-walkthrough.mp4) · [GIF 预览](assets/demo-walkthrough.gif)
+
+> 以上素材来自 `python examples/demo_walkthrough.py` 的真实运行输出（合成样例）。可用 `python examples/make_demo_visuals.py` 重新生成（依赖 matplotlib、Pillow、ffmpeg 与中文字体）；`demo-report.png` 由 headless 浏览器截取 `report.html` 得到。
+
 ## 0. 环境准备
 
 ```bash

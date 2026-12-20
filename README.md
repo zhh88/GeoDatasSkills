@@ -18,6 +18,14 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 
 > **能力边界（v0.10.0）**：深度转换支持 CSV / TSV / JSON / GeoJSON / WKT / GPX / 轨迹 / 传感器时序；**GeoPackage**（内置 sqlite3 + WKB）、**GeoTIFF**（可选 `rasterio`）、**LAS/LAZ 点云**（可选 `laspy` + `lazrs`）、**Shapefile**（可选 `pyshp`）、**KML/KMZ**（标准库）为深度适配器。CityJSON / 3D Tiles / glTF 仍为**元数据登记（metadata-only）**。默认 `--coordinate-system` 是源 CRS 标签；在规则中设置 `crs.target` 且安装 `pyproj` 时可做**真实坐标投影**（仅水平 2D，保留 z；不会默认重投影）。字段自动推断基于别名表 + 数值范围启发式，低置信度结果需要确认。
 
+## 30 秒看懂
+
+![GeoDatasSkills 主演示路径：inspect → plan → apply → validate](docs/assets/demo-pipeline.png)
+
+▶ [观看 13 秒演示视频（MP4）](docs/assets/demo-walkthrough.mp4) · [GIF 预览](docs/assets/demo-walkthrough.gif) · [完整示例手册](docs/DEMO.md)
+
+图中数字来自真实运行：`python examples/demo_walkthrough.py`（inspect → plan → apply → validate，3 个对象、0 个无效、6 个模态绑定）。教程含地图可视化（`docs/assets/demo-map.png`）与真实 `report.html` 截图（`docs/assets/demo-report.png`）。
+
 ## 适用数据
 
 - CSV / TSV 表格空间数据
