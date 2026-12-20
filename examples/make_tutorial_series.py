@@ -349,10 +349,10 @@ def _episodes(dataset, manifest, inspection, plan, plan_no_crs, gap_plan, adapte
                 },
                 {
                     "label": "4 guardrail", "panel_title": "回归与诚实边界",
-                    "subtitle": "④ 24/24 golden、81 tests；metadata-only 的格式绝不冒充已转换",
+                    "subtitle": "④ 24/24 golden、104 tests；metadata-only 的格式绝不冒充已转换",
                     "items": [
                         {"type": "big", "text": "24 / 24 golden evals", "color": ACCENT},
-                        {"type": "text", "text": "81 tests passed + 32 subtests", "size": 22, "bold": True, "gap": 34},
+                        {"type": "text", "text": "104 tests passed + 32 subtests", "size": 22, "bold": True, "gap": 34},
                         {"type": "text", "text": "缺依赖 -> dependency_status + metadata-only\n  GeoTIFF: rasterio · LAS/LAZ: laspy + lazrs · Shapefile: pyshp", "size": 15, "gap": 29},
                         {"type": "text", "text": "still metadata-only: CityJSON / 3D Tiles / glTF", "size": 15, "color": "#fca5a5"},
                         {"type": "text", "text": "python examples/demo_walkthrough.py", "size": 16, "color": BLUE, "mono": True},
@@ -445,7 +445,7 @@ def _episodes(dataset, manifest, inspection, plan, plan_no_crs, gap_plan, adapte
                         {"type": "kv", "key": "valid", "value": "true", "key_width": 170, "gap": 34, "value_color": ACCENT},
                         {"type": "kv", "key": "object_count", "value": str(len(objects)), "key_width": 170, "gap": 34},
                         {"type": "kv", "key": "invalid_count", "value": "0", "key_width": 170, "gap": 34},
-                        {"type": "kv", "key": "json_schema_checked", "value": "true (schema 1.1)", "key_width": 210, "gap": 34},
+                        {"type": "kv", "key": "json_schema_checked", "value": "true (schema 1.2)", "key_width": 210, "gap": 34},
                         {"type": "kv", "key": "manifest.valid", "value": "true", "key_width": 170, "gap": 34, "value_color": ACCENT},
                     ],
                 },
@@ -453,8 +453,8 @@ def _episodes(dataset, manifest, inspection, plan, plan_no_crs, gap_plan, adapte
                     "label": "4 guardrail", "panel_title": "可复现才是可交付",
                     "subtitle": "④ 测试、golden evals 与报告一起交付",
                     "items": [
-                        {"type": "big", "text": "81 tests  ·  24/24 golden", "color": ACCENT},
-                        {"type": "text", "text": "pytest: 81 passed + 32 subtests\nevals: 24 / 24 · optional-deps skipped=0", "size": 16, "gap": 29, "mono": True},
+                        {"type": "big", "text": "104 tests  ·  24/24 golden", "color": ACCENT},
+                        {"type": "text", "text": "pytest: 104 passed + 32 subtests\nevals: 24 / 24 · optional-deps skipped=0", "size": 16, "gap": 29, "mono": True},
                         {"type": "text", "text": "7 种专业格式 · CRS 投影 · batch · DSH tools", "size": 17, "gap": 32},
                         {"type": "text", "text": "python examples/demo_walkthrough.py\ndocs/DEMO.md", "size": 16, "color": BLUE, "mono": True},
                     ],

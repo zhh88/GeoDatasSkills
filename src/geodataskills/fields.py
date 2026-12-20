@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,6 +20,25 @@ FIELD_ALIASES: dict[str, list[str]] = {
     "video": ["video", "clip", "视频"],
     "text": ["text", "desc", "description", "note", "content", "文本", "说明", "描述"],
 }
+
+_SHORT_ASCII_ALIASES = {"x", "y", "z", "id"}
+
+
+def alias_substring_match(field_name: str, alias: str) -> bool:
+    """Whether *alias* appears in *field_name* without false-positive inside words.
+
+    Single/short ASCII aliases such as ``x``, ``y`` and ``id`` used to match
+    inside unrelated words (``modality`` → y, ``type`` → y, ``grid`` → id).
+    They now have to be a whole token (``sensor_x``, ``object_id``) instead.
+    """
+
+    name = field_name.lower()
+    short_name = name.rsplit(".", 1)[-1]
+    lowered = alias.lower()
+    if lowered in _SHORT_ASCII_ALIASES:
+        tokens = {token for token in re.split(r"[^0-9a-z]+", name) if token}
+        return lowered in tokens or short_name == lowered
+    return lowered in name or lowered in short_name
 
 
 @dataclass(slots=True)
@@ -46,7 +66,7 @@ def infer_field_mapping(records: list[dict[str, Any]]) -> FieldMapping:
                 return lower[alias.lower()]
         for field in fields:
             normalized = field.lower()
-            if any(alias.lower() in normalized for alias in aliases):
+            if any(alias_substring_match(normalized, alias) for alias in aliases):
                 return field
         return None
 
@@ -96,6 +116,8 @@ def infer_coordinate_fields_by_values(records: list[dict[str, Any]]) -> tuple[st
 
     if len(lng_candidates) >= 2:
         return lng_candidates[0], lng_candidates[1]
-    if lng_candidates and lat_candidates:
-        return lng_candidates[0], lat_candidates[-1]
+    for x_candidate in lng_candidates:
+        for y_candidate in lat_candidates:
+            if y_candidate != x_candidate:
+                return x_candidate, y_candidate
     return None, None

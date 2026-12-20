@@ -166,17 +166,23 @@ def run_batch(
                 )
                 report = json.loads((source_dir / "job" / "dataset.json").read_text(encoding="utf-8"))
                 validation = validate_dataset_dict(report)
+                gate_failed = job.get("status") == "gate_failed"
                 result.update(
                     {
-                        "status": "applied" if validation["valid"] else "failed",
+                        "status": "applied" if validation["valid"] and not gate_failed else "failed",
                         "job_dir": job["job_dir"],
                         "artifacts": job["artifacts"],
                         "objects": job["objects"],
                         "invalid_objects": job["invalid_objects"],
                         "quality_warnings": job["quality_warnings"],
+                        "quality_gate": job.get("quality_gate"),
                         "validation": {"valid": validation["valid"], "errors": validation["errors"]},
                     }
                 )
+                if gate_failed:
+                    result["error"] = "quality gate failed: " + ", ".join(
+                        (job.get("quality_gate") or {}).get("failed_checks") or []
+                    )
             else:
                 result["status"] = "ready"
         except Exception as exc:  # noqa: BLE001 - one bad source must not sink the whole batch

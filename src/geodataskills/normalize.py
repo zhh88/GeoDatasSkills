@@ -17,6 +17,7 @@ from .models import (
     DatasetStatistics,
     DatasetTimeRange,
     FieldDecision,
+    ObjectLineage,
     RenderHint,
     SourceType,
     TransformEvent,
@@ -29,6 +30,7 @@ from .models import (
 )
 from .modality import apply_modality_bindings
 from .crs import transform_objects
+from .gate import evaluate_quality_gate
 from .geometry import clean_coordinates
 from .parsers import geojson_features
 from .quality import validate_object
@@ -37,6 +39,28 @@ from .schema import flatten_records, profile_records
 from .timeutils import make_time
 from .wkt import parse_wkt
 from .gpx import parse_gpx
+
+
+def active_lineage_transforms(rules: RuleProfile, geometry_type: str | None = None) -> list[str]:
+    """Return deterministic stage labels recorded on every object's lineage."""
+
+    stages: list[str] = []
+    if rules.fields:
+        stages.append("field_mapping")
+    if rules.unit_conversions:
+        stages.append("unit_conversion")
+    if rules.attribute_include or rules.attribute_exclude:
+        stages.append("attribute_projection")
+    if geometry_type in {"line", "trajectory", "polygon", "multi-line", "multi-polygon"}:
+        if rules.geometry.remove_duplicate_points:
+            stages.append("dedupe_points")
+        if rules.geometry.close_polygons and geometry_type in {"polygon", "multi-polygon"}:
+            stages.append("close_polygons")
+    if rules.modality_bindings:
+        stages.append("modality_binding")
+    if rules.crs.target:
+        stages.append(f"crs_transform:{rules.crs.source or 'source'}->{rules.crs.target}")
+    return stages
 
 
 def normalize_loaded(
@@ -115,11 +139,16 @@ def normalize_loaded(
     for obj in objects:
         if obj.quality is None:
             obj.quality = validate_object(obj, rules)
+        if obj.lineage is None:
+            obj.lineage = ObjectLineage(source_row=None, transforms=active_lineage_transforms(rules, obj.geometry.type))
+        elif not obj.lineage.transforms:
+            obj.lineage.transforms = active_lineage_transforms(rules, obj.geometry.type)
 
     report.output_count = len(objects)
     report.invalid_count = sum(1 for obj in objects if obj.quality and not obj.quality.valid)
     quality_repaired = sum(1 for obj in objects if obj.quality and obj.quality.warnings and obj.quality.valid)
     report.repaired_count += quality_repaired
+    report.quality_gate = evaluate_quality_gate(objects, rules.quality_gate)
     return UnifiedDataSet(
         dataset_id=source_meta.source_id,
         objects=objects,
@@ -170,6 +199,7 @@ def normalize_records(
 ) -> tuple[list[UnifiedSpatialObject], TransformReport]:
     objects: list[UnifiedSpatialObject] = []
     report = TransformReport(input_count=len(records))
+    base_transforms = active_lineage_transforms(rules, "point")
     for index, row in enumerate(records):
         if not passes_filters(row, rules):
             report.filtered_count += 1
@@ -222,6 +252,7 @@ def normalize_records(
                 modality=modality,
                 semantic=semantic,
                 render=render,
+                lineage=ObjectLineage(source_row=index, transforms=list(base_transforms)),
             )
         )
         obj.quality = validate_object(obj, rules)
@@ -275,6 +306,7 @@ def normalize_geojson(data: dict[str, Any], source_meta: DataSourceMeta, rules: 
                     tags=[str(properties[mapping.type_field])] if mapping.type_field and properties.get(mapping.type_field) else [],
                 ),
                 render=infer_render_hint(mapping, geometry_type=geometry_type),
+                lineage=ObjectLineage(source_row=index, transforms=active_lineage_transforms(rules, geometry_type)),
             )
         )
     return objects, report
@@ -387,6 +419,7 @@ def normalize_professional_payload(
                 ),
                 attributes=dict(item.get("attributes") or {}),
                 render=render,
+                lineage=ObjectLineage(source_row=index, transforms=active_lineage_transforms(rules or RuleProfile(), geometry_in.get("type"))),
             )
             obj.quality = validate_object(obj, rules)
             objects.append(obj)

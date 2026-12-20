@@ -64,7 +64,7 @@ try {
   assert.equal(applied.status, 'ok');
   assert.equal(applied.objects, 3);
   const dataset = JSON.parse(await readFile(path.join(outDir, 'dataset.json'), 'utf8'));
-  assert.equal(dataset.schema_version, '1.1');
+  assert.equal(dataset.schema_version, '1.2');
   assert.equal(dataset.objects.length, 3);
   const manifest = JSON.parse(await readFile(path.join(outDir, 'manifest.json'), 'utf8'));
   assert.equal(manifest.engine.name, 'geodataskills');

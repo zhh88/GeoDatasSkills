@@ -1,0 +1,56 @@
+{
+  "mapping_eval_version": "1.0",
+  "note": "Ground-truth role mappings for deterministic candidate generation. Confidence values are the engine's current heuristic scores, not yet calibrated probabilities; use by_confidence to track calibration.",
+  "cases": [
+    {
+      "id": "points_csv",
+      "source": "examples/sample_points.csv",
+      "expected": {"id": "id", "x": "lng", "y": "lat", "z": "height", "time": "time", "value": "risk", "type": "type", "image": "photo", "text": "description"}
+    },
+    {
+      "id": "gaps_csv",
+      "source": "examples/sample_gaps.csv",
+      "expected": {"id": "id", "x": "lng", "y": "lat", "value": "risk"}
+    },
+    {
+      "id": "modalities_csv",
+      "source": "examples/sample_modalities.csv",
+      "expected": {"id": "object_id", "time": "time", "text": "content"}
+    },
+    {
+      "id": "nearest_modalities_csv",
+      "source": "examples/sample_nearest_modalities.csv",
+      "expected": {"x": "lng", "y": "lat", "text": "content"}
+    },
+    {
+      "id": "nested_json",
+      "source": "examples/sample_nested.json",
+      "expected": {"id": "id", "x": "location.lng", "y": "location.lat", "z": "location.height", "time": "meta.time", "value": "metrics.risk", "type": "meta.type", "image": "media.photo", "text": "media.note"}
+    },
+    {
+      "id": "geojson_properties",
+      "source": "examples/sample_geojson.json",
+      "expected": {"time": "time", "value": "risk", "type": "type"}
+    },
+    {
+      "id": "cn_aliases",
+      "source": "evals/fixtures/mapping_cn_aliases.csv",
+      "expected": {"id": "编号", "x": "经度", "y": "纬度", "z": "高程", "time": "采集时间", "value": "风险", "type": "类型", "image": "照片", "text": "描述"}
+    },
+    {
+      "id": "english_aliases",
+      "source": "evals/fixtures/mapping_english_aliases.csv",
+      "expected": {"id": "fid", "x": "longitude", "y": "latitude", "z": "elevation", "time": "datetime", "value": "density", "type": "category", "image": "img", "text": "note"}
+    },
+    {
+      "id": "numeric_heuristics",
+      "source": "evals/fixtures/mapping_numeric_heuristics.csv",
+      "expected": {"x": "a", "y": "b", "text": "note"}
+    },
+    {
+      "id": "token_aliases",
+      "source": "evals/fixtures/mapping_token_aliases.csv",
+      "expected": {"id": "sensor_id", "x": "sensor_x", "y": "sensor_y", "time": "record_time"}
+    }
+  ]
+}

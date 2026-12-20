@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
+from .errors import RuleValidationError
 from .versioning import RULE_SCHEMA_VERSION, check_schema_version
 
 
@@ -37,6 +38,23 @@ class OutputRules:
     include_report: bool = True
     include_raw_attributes: bool = True
     summary: bool = True
+
+
+@dataclass(slots=True)
+class QualityGateRules:
+    """Thresholds evaluated after normalization.
+
+    A ``None`` threshold is not enforced. ``require_unique_ids`` is always
+    meaningful (and defaults to on); set ``fail_on_violation`` to make a
+    violation fail the CLI apply with exit code 2 / job status
+    ``gate_failed``. Artifacts are still written so the caller can inspect the
+    offending objects.
+    """
+
+    max_invalid_ratio: float | None = None
+    max_warning_count: int | None = None
+    require_unique_ids: bool = True
+    fail_on_violation: bool = False
 
 
 @dataclass(slots=True)
@@ -94,6 +112,7 @@ class RuleProfile:
     modality_bindings: list[ModalityBindingRule] = field(default_factory=list)
     validation: ValidationRules = field(default_factory=ValidationRules)
     output: OutputRules = field(default_factory=OutputRules)
+    quality_gate: QualityGateRules = field(default_factory=QualityGateRules)
     schema_version: str = RULE_SCHEMA_VERSION
 
     def to_dict(self) -> dict[str, Any]:
@@ -106,6 +125,13 @@ class RuleProfile:
             return cls()
         if not isinstance(raw, dict):
             raise ValueError("RuleProfile must be a JSON object")
+        from .contracts import validate_rule_profile_dict
+
+        errors = validate_rule_profile_dict(raw)
+        if errors:
+            preview = "; ".join(f"{item['path']}: {item['message']}" for item in errors[:5])
+            suffix = f" (+{len(errors) - 5} more)" if len(errors) > 5 else ""
+            raise RuleValidationError(f"Invalid RuleProfile: {preview}{suffix}", errors)
         schema_version = check_schema_version(raw.get("schema_version"), RULE_SCHEMA_VERSION, "RuleProfile")
         filters = [
             FilterRule(field=item["field"], op=item.get("op", "eq"), value=item.get("value"))
@@ -135,6 +161,7 @@ class RuleProfile:
         crs_raw = raw.get("crs", {}) or {}
         validation_raw = raw.get("validation", {})
         output_raw = raw.get("output", {})
+        quality_gate_raw = raw.get("quality_gate", {}) or {}
         return cls(
             fields=dict(raw.get("fields", {})),
             defaults=dict(raw.get("defaults", {})),
@@ -160,6 +187,12 @@ class RuleProfile:
                 include_report=output_raw.get("include_report", True),
                 include_raw_attributes=output_raw.get("include_raw_attributes", True),
                 summary=output_raw.get("summary", True),
+            ),
+            quality_gate=QualityGateRules(
+                max_invalid_ratio=quality_gate_raw.get("max_invalid_ratio"),
+                max_warning_count=quality_gate_raw.get("max_warning_count"),
+                require_unique_ids=quality_gate_raw.get("require_unique_ids", True),
+                fail_on_violation=quality_gate_raw.get("fail_on_violation", False),
             ),
             crs=CrsRules(
                 source=crs_raw.get("source"),

@@ -37,8 +37,8 @@ class ContractTests(unittest.TestCase):
         self.skill = GeoDataIngestionSkill()
 
     def test_version_constants(self) -> None:
-        self.assertEqual(__version__, "0.10.0")
-        self.assertEqual(MODEL_SCHEMA_VERSION, "1.1")
+        self.assertEqual(__version__, "0.11.0")
+        self.assertEqual(MODEL_SCHEMA_VERSION, "1.2")
         self.assertEqual(RULE_SCHEMA_VERSION, "1.0")
         self.assertEqual(MANIFEST_SCHEMA_VERSION, "1.0")
 
@@ -72,7 +72,7 @@ class ContractTests(unittest.TestCase):
     def test_dataset_outputs_validate_for_all_examples_and_modes(self) -> None:
         for filename in EXAMPLE_SOURCES:
             dataset = self.skill.ingest(ROOT / "examples" / filename, coordinate_system="EPSG:4326", dataset_id=f"test-{filename}")
-            self.assertEqual(dataset.schema_version, "1.1")
+            self.assertEqual(dataset.schema_version, "1.2")
             for mode in ("standard", "compact", "full", "debug"):
                 with self.subTest(example=filename, mode=mode):
                     exported = dataset_to_dict(dataset, OutputRules(mode=mode))

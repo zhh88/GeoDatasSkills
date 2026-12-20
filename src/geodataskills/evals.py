@@ -148,3 +148,107 @@ def run_eval_file(path: str | Path, *, repo_root: str | Path | None = None) -> d
     cases = payload.get("cases", payload) if isinstance(payload, dict) else payload
     root = Path(repo_root).resolve() if repo_root is not None else cases_path.parents[1]
     return run_eval_cases(cases, repo_root=root)
+
+
+def confidence_bucket(confidence: float) -> str:
+    if confidence >= 0.9:
+        return "ge_0.9"
+    if confidence >= 0.7:
+        return "0.7_to_0.9"
+    if confidence >= 0.45:
+        return "0.45_to_0.7"
+    return "lt_0.45"
+
+
+def run_mapping_cases(cases: list[dict[str, Any]], *, repo_root: str | Path) -> dict[str, Any]:
+    """Evaluate inferred field roles against ground-truth mappings.
+
+    Confidence values from the planner are heuristic scores today. Grouping
+    accuracy by confidence bucket is the first calibration baseline: the
+    ``>= 0.9`` bucket is expected to be near-perfect before thresholds are
+    raised.
+    """
+
+    from .planner import plan_rules
+
+    root = Path(repo_root).resolve()
+    bucket_stats: dict[str, dict[str, int]] = {}
+    results: list[dict[str, Any]] = []
+    total_roles = correct = 0
+    total_extras = 0
+    passed_cases = 0
+    for case in cases:
+        case_id = case.get("id", "<unnamed>")
+        expected = case.get("expected") or {}
+        try:
+            source = Path(case["source"])
+            if not source.is_absolute():
+                source = root / source
+            plan = plan_rules(source, coordinate_system=case.get("coordinate_system", "EPSG:4326"))
+            actual = dict((plan.get("draft_rules") or {}).get("fields") or {})
+            field_plan = {entry["role"]: entry for entry in plan.get("field_plan", [])}
+            roles: dict[str, dict[str, Any]] = {}
+            case_correct = 0
+            for role, expected_field in expected.items():
+                got = actual.get(role)
+                good = got == expected_field
+                confidence = float((field_plan.get(role) or {}).get("confidence", 0.0))
+                bucket = confidence_bucket(confidence)
+                bucket_stats.setdefault(bucket, {"total": 0, "correct": 0})
+                bucket_stats[bucket]["total"] += 1
+                if good:
+                    correct += 1
+                    case_correct += 1
+                    bucket_stats[bucket]["correct"] += 1
+                total_roles += 1
+                roles[role] = {
+                    "expected": expected_field,
+                    "actual": got,
+                    "correct": good,
+                    "confidence": confidence,
+                    "bucket": bucket,
+                }
+            extras = {role: field for role, field in actual.items() if role not in expected}
+            total_extras += len(extras)
+            case_passed = case_correct == len(expected) and not extras
+            if case_passed:
+                passed_cases += 1
+            results.append(
+                {
+                    "id": case_id,
+                    "passed": case_passed,
+                    "roles": roles,
+                    "extra_mappings": extras,
+                    "streamed": bool(plan.get("streamed")),
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            results.append({"id": case_id, "passed": False, "error": f"{type(exc).__name__}: {exc}"})
+            total_roles += len(expected)
+
+    by_confidence = {}
+    for bucket, counts in sorted(bucket_stats.items()):
+        by_confidence[bucket] = {
+            **counts,
+            "accuracy": round(counts["correct"] / counts["total"], 4) if counts["total"] else None,
+        }
+    return {
+        "mapping_eval_version": "1.0",
+        "total_cases": len(cases),
+        "passed_cases": passed_cases,
+        "roles_evaluated": total_roles,
+        "correct": correct,
+        "incorrect": total_roles - correct,
+        "extra_mappings": total_extras,
+        "accuracy": round(correct / total_roles, 4) if total_roles else 0.0,
+        "by_confidence": by_confidence,
+        "results": results,
+    }
+
+
+def run_mapping_eval_file(path: str | Path, *, repo_root: str | Path | None = None) -> dict[str, Any]:
+    cases_path = Path(path).resolve()
+    payload = json.loads(cases_path.read_text(encoding="utf-8"))
+    cases = payload.get("cases", []) if isinstance(payload, dict) else payload
+    root = Path(repo_root).resolve() if repo_root is not None else cases_path.parents[1]
+    return run_mapping_cases(cases, repo_root=root)

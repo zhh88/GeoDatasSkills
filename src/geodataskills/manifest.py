@@ -110,6 +110,9 @@ def build_manifest(
     }
     if output_path is not None:
         manifest["output"]["path"] = str(output_path)
+    gate = getattr(getattr(dataset, "report", None), "quality_gate", None)
+    if gate is not None:
+        manifest["output"]["quality_gate"] = gate
     return manifest
 
 

@@ -4,53 +4,128 @@
   "title": "GeoDatasSkills Ingest Manifest v1",
   "description": "Reproducibility record for one GeoDatasSkills ingestion. Hash fields use lowercase hex SHA-256. output.content_sha256 is computed over the canonical JSON (sorted keys, no whitespace) of the exported dataset content with volatile source.imported_at timestamps excluded.",
   "type": "object",
-  "required": ["manifest_version", "engine", "generated_at", "dataset_id", "schema_version", "input", "rules", "output"],
+  "required": [
+    "manifest_version",
+    "engine",
+    "generated_at",
+    "dataset_id",
+    "schema_version",
+    "input",
+    "rules",
+    "output"
+  ],
   "additionalProperties": false,
   "properties": {
-    "manifest_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "manifest_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
     "engine": {
       "type": "object",
-      "required": ["name", "version"],
+      "required": [
+        "name",
+        "version"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string" },
-        "version": { "type": "string" }
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
       }
     },
-    "generated_at": { "type": "string", "format": "date-time" },
-    "dataset_id": { "type": "string" },
-    "schema_version": { "type": "string" },
-    "rule_schema_version": { "type": "string" },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataset_id": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "rule_schema_version": {
+      "type": "string"
+    },
     "input": {
       "type": "object",
-      "required": ["kind", "sha256"],
+      "required": [
+        "kind",
+        "sha256"
+      ],
       "additionalProperties": false,
       "properties": {
-        "kind": { "type": "string", "enum": ["file", "inline", "path"] },
-        "name": { "type": "string" },
-        "bytes": { "type": ["integer", "null"] },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "kind": {
+          "type": "string",
+          "enum": [
+            "file",
+            "inline",
+            "path"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
       }
     },
     "rules": {
       "type": "object",
-      "required": ["sha256", "provided"],
+      "required": [
+        "sha256",
+        "provided"
+      ],
       "additionalProperties": false,
       "properties": {
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "provided": { "type": "boolean" }
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "provided": {
+          "type": "boolean"
+        }
       }
     },
     "output": {
       "type": "object",
-      "required": ["content_sha256"],
+      "required": [
+        "content_sha256"
+      ],
       "additionalProperties": false,
       "properties": {
-        "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "objects": { "type": "integer", "minimum": 0 },
-        "invalid_objects": { "type": "integer", "minimum": 0 },
-        "warnings": { "type": "integer", "minimum": 0 },
-        "path": { "type": "string" }
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "objects": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalid_objects": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string"
+        },
+        "quality_gate": {
+          "type": "object"
+        }
       }
     }
   }

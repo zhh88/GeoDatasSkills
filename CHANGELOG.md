@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0 (2026-12-20)
+
+### Added
+
+- **Strict RuleProfile validation**: `RuleProfile.from_dict()` now validates the payload against the shipped JSON Schema before reading fields and raises `RuleValidationError` (`E_RULE_INVALID`) with structured `path` / `message` errors. New `geodataskills validate-rules <rules.json>` command. Dependency-free subset validator in `contracts.py`; `jsonschema` still used when available for dataset checks.
+- **Quality gate**: new optional `RuleProfile.quality_gate` (`max_invalid_ratio`, `max_warning_count`, `require_unique_ids` default true, `fail_on_violation` default false). `dataset.report.quality_gate` and `manifest.output.quality_gate` contain `passed`, `enforced`, `failed_checks`, per-check actual/limit and metrics (invalid ratio, warning count, duplicate IDs, CRS labels). With `fail_on_violation=true`, `apply` exits `2`, `apply_job` returns `status: "gate_failed"` and batch marks the source `failed` — artifacts stay for diagnosis.
+- **Geometry validation** (`geometry_checks.py`, pure Python): non-finite/non-numeric coordinates, malformed positions, short lines, empty polygons, unclosed / <4-position rings, self-intersecting polygon rings (up to 256 vertices). Hard failures make `quality.valid` false and add warnings. The old heuristics remain warnings.
+- **Row-level lineage**: every object has `lineage: {source_row, transforms[]}` (zero-based input record/feature index; deterministic stages such as `field_mapping`, `attribute_projection`, `close_polygons`, `modality_binding`, `crs_transform:EPSG:4326->EPSG:3857`).
+- **Replay & diff**: `apply_job` writes `job.json` (absolute source, coordinate system, dataset id, output mode, html, rules_provided). `geodataskills replay <job_dir> [--out-dir]` re-runs from `job.json` + `rules.json` and compares `output.content_sha256` (exit 1 on mismatch, never touches original artifacts). `geodataskills diff <jobA> <jobB>` reports object-level added/removed/changed fields plus manifest input/rules/content equality.
+- **Streaming inspect/plan for CSV/TSV** (`streaming.py`): keeps only the first 2000 rows for profiling/mapping while still scanning the full row count; `inspect` reports `streamed`, `analyzed_records`, `sampled`, and `schema.total_records` is the scanned total. `benchmarks/bench_streaming.py` measures time and peak memory; baseline in `benchmarks/STREAMING_BASELINE.md` (200k-row / 22 MB CSV: inspect ~1.7 s, ~1.6 MB tracemalloc peak).
+- **Mapping evaluation set**: `evals/mapping_cases.json` + `evals/run_mapping_eval.py` — 10 cases, 56 role mappings, accuracy + per-confidence-bucket report. Baseline: 56/56, 0 extra mappings. New tests cover strict rules, geometry/gate, lineage/replay/diff, streaming planning and mapping eval.
+
+### Fixed
+
+- Short ASCII alias substrings no longer produce false field mappings: `x`/`y`/`z`/`id` must be a whole token (`sensor_x`, `object_id`), so `modality` is no longer mapped to `y` and `type` no longer mapped to `y`. Numeric coordinate fallback no longer returns the same field for both x and y.
+
+### Changed
+
+- Version bumped to `0.11.0`; `UnifiedDataSet` schema `1.2` (adds optional `lineage` on objects and `quality_gate` on report); RuleProfile/Manifest remain `1.0`. Existing schema `1.x` payloads continue to validate.
+- Tests: `104 passed + 32 subtests`; golden evals still `24/24`.
+- Known limit: streaming currently covers `inspect`/`plan` for CSV/TSV; full `apply` still materializes objects in memory (next P0 slice: streaming apply / bounded output).
+
 ## 0.10.0 (2026-12-20)
 
 ### Added

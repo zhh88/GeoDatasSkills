@@ -78,12 +78,29 @@ def apply_job(
     manifest_path = write_manifest(manifest, target / "manifest.json")
     artifacts["manifest"] = str(manifest_path)
 
+    request_payload = {
+        "source": str(Path(source).resolve()) if isinstance(source, (str, Path)) else source,
+        "coordinate_system": coordinate_system,
+        "dataset_id": dataset.dataset_id,
+        "output_mode": output_mode,
+        "html": bool(html),
+        "rules_provided": raw_rules is not None if rules_provided is None else rules_provided,
+        "rules_path": str(rules_path),
+        "request_version": "1.0",
+    }
+    request_path = target / "job.json"
+    request_path.write_text(json.dumps(request_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    artifacts["request"] = str(request_path)
+
+    gate = getattr(dataset.report, "quality_gate", None) if dataset.report is not None else None
+    status = "gate_failed" if gate and gate.get("enforced") and not gate.get("passed") else "ok"
     return {
-        "status": "ok",
+        "status": status,
         "job_dir": str(target),
         "artifacts": artifacts,
         "dataset_id": dataset.dataset_id,
         "objects": len(dataset.objects),
         "invalid_objects": manifest["output"]["invalid_objects"],
         "quality_warnings": manifest["output"]["warnings"],
+        "quality_gate": gate,
     }

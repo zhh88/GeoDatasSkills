@@ -1,4 +1,4 @@
-# GeoDatasSkills 示例操作手册（v0.10.0）
+# GeoDatasSkills 示例操作手册（v0.11.0）
 
 本手册给出可以在 5 分钟内跑通、又适合录屏或现场演示的操作路径。所有数据均为仓库内置的合成样例，不涉及客户数据。
 
@@ -30,7 +30,7 @@
 
 ```bash
 python -m pip install -e ".[formats]"     # 或 pip install -e ".[dev]" 跑测试
-python -m pytest -q                        # 81 passed + 32 subtests
+python -m pytest -q                        # 104 passed + 32 subtests
 python evals/run_evals.py                  # 24/24 golden cases
 ```
 
@@ -156,7 +156,7 @@ node dsh/workflows/build-args-from-batch.mjs outputs/demo-batch/batch_report.jso
 | AI 辅助数据接入 | DSH 里一句中文需求 → inspect/plan 证据 → 确认 → apply/validate | Agent 不直接改数据，只出规则；低置信度必须确认 |
 | 行业规则批处理 | 多源批次预检、复核队列、subagent 只读复核 | batch_report.json、workflow 结构化结果、子 agent 问题汇总 |
 | 平台嵌入 / OEM | Python API、CLI、DSH Host 工具、workflow 模板 | `pip install -e .` 后即可用；工具层是独立 bundle |
-| 质量回归与可复现交付 | `pytest`、24 个 golden 用例、manifest 哈希对比 | 81 passed + manifest content_sha256 可复算 |
+| 质量回归与可复现交付 | `pytest`、24 个 golden 用例、manifest 哈希对比 | 104 passed + manifest content_sha256 可复算 |
 
 ## 7. 演示时的“红线”话术
 

@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
-MODEL_SCHEMA_VERSION = "1.1"
+MODEL_SCHEMA_VERSION = "1.2"
 RULE_SCHEMA_VERSION = "1.0"
 MANIFEST_SCHEMA_VERSION = "1.0"
 

@@ -10,16 +10,17 @@ from pathlib import Path
 from typing import Any
 
 from .batch import load_batch_spec, run_batch
-from .contracts import export_schemas, validate_dataset_dict
+from .contracts import export_schemas, validate_dataset_dict, validate_rule_profile_dict
 from .jobs import apply_job
 from .manifest import build_manifest, verify_manifest, write_manifest
 from .output import dataset_to_dict
 from .planner import inspect_source, plan_rules
+from .provenance import diff_jobs, replay_job
 from .rules import RuleProfile
 from .skill import GeoDataIngestionSkill
 from .versioning import __version__
 
-SUBCOMMANDS = {"inspect", "plan", "apply", "validate", "schemas", "batch"}
+SUBCOMMANDS = {"inspect", "plan", "apply", "validate", "validate-rules", "replay", "diff", "schemas", "batch"}
 
 
 def _load_rules(path: str | None) -> dict[str, Any] | None:
@@ -70,6 +71,21 @@ def _run_subcommand(argv: list[str]) -> None:
     validate_parser.add_argument("--manifest", default=None)
     validate_parser.add_argument("--pretty", action="store_true")
 
+    validate_rules_parser = sub.add_parser("validate-rules", help="Validate a RuleProfile JSON with structured errors.")
+    validate_rules_parser.add_argument("rules")
+    validate_rules_parser.add_argument("--pretty", action="store_true")
+
+    replay_parser = sub.add_parser("replay", help="Re-run a saved job from job.json + rules.json and compare content hashes.")
+    replay_parser.add_argument("job_dir")
+    replay_parser.add_argument("--out-dir", default=None, help="Keep replay artifacts here (default: temporary directory).")
+    replay_parser.add_argument("--pretty", action="store_true")
+
+    diff_parser = sub.add_parser("diff", help="Diff two job directories at object level.")
+    diff_parser.add_argument("left")
+    diff_parser.add_argument("right")
+    diff_parser.add_argument("--limit", type=int, default=50)
+    diff_parser.add_argument("--pretty", action="store_true")
+
     schemas_parser = sub.add_parser("schemas", help="Export the versioned JSON Schema contracts.")
     schemas_parser.add_argument("--out", required=True)
     schemas_parser.add_argument("--pretty", action="store_true")
@@ -117,6 +133,9 @@ def _run_subcommand(argv: list[str]) -> None:
             rules_provided=raw_rules is not None,
         )
         _print(summary, args.pretty)
+        if summary.get("status") == "gate_failed":
+            print("quality gate failed: " + ", ".join((summary.get("quality_gate") or {}).get("failed_checks") or []), file=sys.stderr)
+            raise SystemExit(2)
         return
 
     if args.command == "batch":
@@ -144,6 +163,31 @@ def _run_subcommand(argv: list[str]) -> None:
         _print(result, args.pretty)
         if not result["valid"]:
             raise SystemExit(1)
+        return
+
+    if args.command == "validate-rules":
+        raw = json.loads(Path(args.rules).read_text(encoding="utf-8"))
+        errors = validate_rule_profile_dict(raw)
+        result = {
+            "valid": not errors,
+            "rule_schema_version": raw.get("schema_version") if isinstance(raw, dict) else None,
+            "errors": errors,
+        }
+        _print(result, args.pretty)
+        if errors:
+            raise SystemExit(1)
+        return
+
+    if args.command == "replay":
+        result = replay_job(args.job_dir, out_dir=args.out_dir)
+        _print(result, args.pretty)
+        if not result.get("match"):
+            raise SystemExit(1)
+        return
+
+    if args.command == "diff":
+        result = diff_jobs(args.left, args.right, limit=args.limit)
+        _print(result, args.pretty)
         return
 
     if args.command == "schemas":

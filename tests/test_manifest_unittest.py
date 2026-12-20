@@ -42,7 +42,7 @@ class ManifestTests(unittest.TestCase):
             generated_at="2026-12-20T00:00:00Z",
         )
         self.assertEqual(manifest["manifest_version"], "1.0")
-        self.assertEqual(manifest["engine"], {"name": "geodataskills", "version": "0.10.0"})
+        self.assertEqual(manifest["engine"], {"name": "geodataskills", "version": "0.11.0"})
         self.assertEqual(manifest["dataset_id"], "fixed-id")
         self.assertEqual(manifest["output"]["objects"], 3)
         self.assertTrue(manifest["rules"]["provided"])

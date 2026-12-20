@@ -133,6 +133,19 @@ class DataQuality:
 
 
 @dataclass(slots=True)
+class ObjectLineage:
+    """Row-level provenance for one output object.
+
+    ``source_row`` is the zero-based record/feature index in the original
+    source. ``transforms`` lists deterministic stages that were in effect for
+    this object (for example ``crs_transform:EPSG:4326->EPSG:3857``).
+    """
+
+    source_row: int | None = None
+    transforms: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
 class UnifiedSpatialObject:
     id: str
     source: DataSourceMeta
@@ -143,6 +156,7 @@ class UnifiedSpatialObject:
     semantic: UnifiedSemantic | None = None
     render: RenderHint | None = None
     quality: DataQuality | None = None
+    lineage: ObjectLineage | None = None
 
 
 @dataclass(slots=True)
@@ -199,6 +213,7 @@ class TransformReport:
     schema: dict[str, Any] | None = None
     field_decisions: list[FieldDecision] = field(default_factory=list)
     events: list[TransformEvent] = field(default_factory=list)
+    quality_gate: dict[str, Any] | None = None
 
 
 @dataclass(slots=True)

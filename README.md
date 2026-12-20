@@ -16,7 +16,9 @@ GeoDatasSkills 是一个“多源空间数据接入 Skill”的参考实现，�
 → 统一时空对象模型
 ```
 
-> **能力边界（v0.10.0）**：深度转换支持 CSV / TSV / JSON / GeoJSON / WKT / GPX / 轨迹 / 传感器时序；**GeoPackage**（内置 sqlite3 + WKB）、**GeoTIFF**（可选 `rasterio`）、**LAS/LAZ 点云**（可选 `laspy` + `lazrs`）、**Shapefile**（可选 `pyshp`）、**KML/KMZ**（标准库）为深度适配器。CityJSON / 3D Tiles / glTF 仍为**元数据登记（metadata-only）**。默认 `--coordinate-system` 是源 CRS 标签；在规则中设置 `crs.target` 且安装 `pyproj` 时可做**真实坐标投影**（仅水平 2D，保留 z；不会默认重投影）。字段自动推断基于别名表 + 数值范围启发式，低置信度结果需要确认。
+> **能力边界（v0.11.0）**：深度转换支持 CSV / TSV / JSON / GeoJSON / WKT / GPX / 轨迹 / 传感器时序；**GeoPackage**（内置 sqlite3 + WKB）、**GeoTIFF**（可选 `rasterio`）、**LAS/LAZ 点云**（可选 `laspy` + `lazrs`）、**Shapefile**（可选 `pyshp`）、**KML/KMZ**（标准库）为深度适配器。CityJSON / 3D Tiles / glTF 仍为**元数据登记（metadata-only）**。默认 `--coordinate-system` 是源 CRS 标签；在规则中设置 `crs.target` 且安装 `pyproj` 时可做**真实坐标投影**（仅水平 2D，保留 z；不会默认重投影）。字段自动推断基于别名表 + 数值范围启发式，低置信度结果需要确认。
+>
+> **v0.11.0 P0 升级**：[docs/P0_UPGRADE.md](docs/P0_UPGRADE.md) — 规则 JSON Schema 严格校验 + 结构化错误、`quality_gate` 质量门禁（几何/重复 ID/CRS/阈值）、行级 `lineage`、`replay`/`diff`、CSV/TSV 流式 inspect/plan、mapping benchmark。流式目前只覆盖 inspect/plan，完整 apply 仍全量载入内存（下一步）。
 
 ## 30 秒看懂
 
@@ -172,7 +174,7 @@ geodataskills examples/sample_points.csv --html-report outputs/report.html
 
 ## v0.8 可复现与 Agent 编排能力
 
-- **版本化协议**：`UnifiedDataSet` 当前 `schema_version: "1.1"`（v0.9 新增 `point-cloud` 几何与渲染类型），`RuleProfile`、`Ingest Manifest` 为 `1.0`。JSON Schema 位于 `src/geodataskills/schemas/`，可 `geodataskills schemas --out schemas/` 导出。
+- **版本化协议**：`UnifiedDataSet` 当前 `schema_version: "1.2"`（v0.11 新增可选 `lineage` 与 `report.quality_gate`；v0.9 新增 `point-cloud`），`RuleProfile`、`Ingest Manifest` 为 `1.0`。JSON Schema 位于 `src/geodataskills/schemas/`，可 `geodataskills schemas --out schemas/` 导出。
 - **可复现 manifest**：记录输入字节哈希、有效规则哈希、引擎版本、输出内容哈希与统计；`--manifest` 写出。
 - **确定性 Agent 流程**：`inspect`（schema 画像 + 候选映射证据）→ `plan`（带置信度的规则草案）→ 人工确认 → `apply`（job 目录：`dataset.json` / `report.html` / `manifest.json`）→ `validate`（结构与 manifest 校验）。
 - **DSH Skill**：见 `skill/geodata-ingest/SKILL.md`。

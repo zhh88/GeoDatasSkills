@@ -11,14 +11,16 @@ before the deterministic engine runs.
 from __future__ import annotations
 
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 from .coordinates import coordinate_warnings
-from .fields import FIELD_ALIASES, FieldMapping, infer_field_mapping
+from .fields import FIELD_ALIASES, FieldMapping, alias_substring_match, infer_field_mapping
 from .normalize import coerce_records, schema_to_dict
 from .parsers import geojson_features, load_source
 from .rules import RuleProfile
 from .schema import flatten_records, profile_records
+from .streaming import stream_csv_sample
 
 ROLE_TO_ATTR: dict[str, str] = {
     "id": "id_field",
@@ -138,7 +140,7 @@ def _candidate_fields(records: list[dict[str, Any]], role: str, *, limit: int = 
             if name == alias or short == alias:
                 match = (0.95, f"exact alias '{alias}'")
                 break
-            if len(alias) >= 2 and (alias in name or alias in short):
+            if alias_substring_match(name, alias):
                 if match is None or match[0] < 0.75:
                     match = (0.75, f"alias substring '{alias}'")
         values = [row.get(field) for row in records if row.get(field) not in (None, "")]
@@ -190,17 +192,47 @@ def _sample_coordinate_warnings(records: list[dict[str, Any]], mapping: FieldMap
     return [f"{code} (x{count})" for code, count in codes.items()]
 
 
-def inspect_source(source: Any, *, sample_size: int = 3, coordinate_system: str | None = None) -> dict[str, Any]:
-    """Return a bounded, JSON-serialisable inspection report for one source."""
+def _load_planning_source(source: Any) -> tuple[str, Any, str | None, list[dict[str, Any]], dict[str, Any], dict[str, Any] | None]:
+    """Load one source for inspect/plan, streaming large CSV/TSV files.
+
+    For CSV/TSV files only the first ``DEFAULT_ANALYZE_LIMIT`` rows are kept in
+    memory; the total row count is still scanned incrementally. Other formats
+    keep their existing loaders.
+    """
+
+    if isinstance(source, (str, Path)):
+        streamed = stream_csv_sample(source)
+        if streamed is not None:
+            extra = {
+                "nested_detected": False,
+                "streamed": True,
+                "total_records": streamed["record_count"],
+                "analyzed_records": streamed["analyzed_records"],
+                "sampled": streamed["sampled"],
+                "scan_truncated": streamed["scan_truncated"],
+            }
+            return streamed["source_type"], None, streamed["original_name"], streamed["records"], extra, None
 
     source_type, data, original_name = load_source(source)
     records, extra = _tabular_records(source_type, data)
-    adapter = _adapter_info(data)
+    extra.setdefault("streamed", False)
+    extra["analyzed_records"] = len(records)
+    extra.setdefault("sampled", False)
+    extra.setdefault("scan_truncated", False)
+    return source_type, data, original_name, records, extra, _adapter_info(data)
+
+
+def inspect_source(source: Any, *, sample_size: int = 3, coordinate_system: str | None = None) -> dict[str, Any]:
+    """Return a bounded, JSON-serialisable inspection report for one source."""
+
+    source_type, data, original_name, records, extra, adapter = _load_planning_source(source)
     adapter_converted = bool(adapter and adapter["adapter_status"] == "converted")
     metadata_only = source_type in METADATA_ONLY_TYPES or bool(adapter and adapter["adapter_status"] == "metadata-only")
     mapping = infer_field_mapping(records) if records else FieldMapping()
     candidates = {role: _candidate_fields(records, role) for role in ROLES} if records else {}
     schema = schema_to_dict(profile_records(records)) if records else None
+    if schema is not None and extra.get("streamed"):
+        schema["total_records"] = extra.get("total_records", schema.get("total_records"))
     warnings: list[str] = []
     if metadata_only:
         warnings.append(
@@ -225,7 +257,14 @@ def inspect_source(source: Any, *, sample_size: int = 3, coordinate_system: str 
         "source_type": source_type,
         "original_name": original_name,
         "coordinate_system": coordinate_system,
-        "record_count": len(records) if records else (adapter["object_count"] if adapter_converted else 0),
+        "record_count": (
+            extra.get("total_records")
+            if extra.get("streamed")
+            else (len(records) if records else (adapter["object_count"] if adapter_converted else 0))
+        ),
+        "streamed": bool(extra.get("streamed")),
+        "analyzed_records": extra.get("analyzed_records", len(records)),
+        "sampled": bool(extra.get("sampled")),
         "nested_detected": bool(extra.get("nested_detected", False)),
         "metadata_only": metadata_only,
         "adapter": adapter,
@@ -248,9 +287,7 @@ def plan_rules(
 ) -> dict[str, Any]:
     """Propose a reviewable RuleProfile draft with per-role evidence."""
 
-    source_type, data, original_name = load_source(source)
-    records, extra = _tabular_records(source_type, data)
-    adapter = _adapter_info(data)
+    source_type, data, original_name, records, extra, adapter = _load_planning_source(source)
     adapter_converted = bool(adapter and adapter["adapter_status"] == "converted")
     metadata_only = source_type in METADATA_ONLY_TYPES or bool(adapter and adapter["adapter_status"] == "metadata-only")
     adapter_crs = adapter.get("crs", []) if adapter_converted else []
@@ -364,5 +401,8 @@ def plan_rules(
         "warnings": warnings,
         "assumptions": assumptions,
         "geometry_types": extra.get("geometry_types") or (adapter.get("geometry_types") if adapter_converted else None),
+        "streamed": bool(extra.get("streamed")),
+        "analyzed_records": extra.get("analyzed_records", len(records)),
+        "sampled": bool(extra.get("sampled")),
         "sample_rows": _bounded_rows(records, sample_size),
     }

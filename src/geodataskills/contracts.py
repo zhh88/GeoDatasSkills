@@ -13,6 +13,7 @@ JSON Schema Draft 2020-12 checking.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,89 @@ def json_schema_errors(instance: Any, schema_name: str) -> list[str] | None:
         location = "/".join(str(part) for part in error.absolute_path) or "$"
         errors.append(f"{location}: {error.message}")
     return errors
+
+
+def _matches_type(value: Any, type_name: str) -> bool:
+    if type_name == "null":
+        return value is None
+    if type_name == "boolean":
+        return isinstance(value, bool)
+    if type_name == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if type_name == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if type_name == "string":
+        return isinstance(value, str)
+    if type_name == "array":
+        return isinstance(value, list)
+    if type_name == "object":
+        return isinstance(value, dict)
+    return True
+
+
+def validate_instance_against_schema(instance: Any, schema: dict[str, Any], *, path: str = "$") -> list[dict[str, str]]:
+    """Validate the JSON Schema subset used by the shipped rule contract.
+
+    This is intentionally dependency-free so strict RuleProfile validation also
+    works when the optional ``jsonschema`` package is not installed. Supported
+    keywords: type (string or list), enum, pattern, minimum, maximum,
+    properties, required, additionalProperties, items, minItems, maxItems.
+    """
+
+    errors: list[dict[str, str]] = []
+    if not isinstance(schema, dict):
+        return errors
+    declared_type = schema.get("type")
+    if declared_type is not None:
+        allowed = [declared_type] if isinstance(declared_type, str) else list(declared_type)
+        if not any(_matches_type(instance, item) for item in allowed):
+            errors.append({"path": path, "message": f"expected type {' or '.join(allowed)}"})
+            return errors
+    if "enum" in schema and instance not in schema["enum"]:
+        errors.append({"path": path, "message": f"must be one of {schema['enum']!r}"})
+    if isinstance(instance, str) and "pattern" in schema:
+        try:
+            if re.search(schema["pattern"], instance) is None:
+                errors.append({"path": path, "message": f"must match pattern {schema['pattern']!r}"})
+        except re.error:
+            pass
+    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if "minimum" in schema and instance < schema["minimum"]:
+            errors.append({"path": path, "message": f"must be >= {schema['minimum']}"})
+        if "maximum" in schema and instance > schema["maximum"]:
+            errors.append({"path": path, "message": f"must be <= {schema['maximum']}"})
+    if isinstance(instance, dict):
+        for key in schema.get("required", []):
+            if key not in instance:
+                errors.append({"path": f"{path}.{key}", "message": "is required"})
+        properties = schema.get("properties", {})
+        additional = schema.get("additionalProperties", True)
+        for key, value in instance.items():
+            child = f"{path}.{key}"
+            if key in properties:
+                errors.extend(validate_instance_against_schema(value, properties[key], path=child))
+            elif additional is False:
+                errors.append({"path": child, "message": "additional property is not allowed"})
+            elif isinstance(additional, dict):
+                errors.extend(validate_instance_against_schema(value, additional, path=child))
+    if isinstance(instance, list):
+        if "minItems" in schema and len(instance) < schema["minItems"]:
+            errors.append({"path": path, "message": f"must contain at least {schema['minItems']} items"})
+        if "maxItems" in schema and len(instance) > schema["maxItems"]:
+            errors.append({"path": path, "message": f"must contain at most {schema['maxItems']} items"})
+        item_schema = schema.get("items")
+        if isinstance(item_schema, dict):
+            for index, item in enumerate(instance):
+                errors.extend(validate_instance_against_schema(item, item_schema, path=f"{path}[{index}]"))
+    return errors
+
+
+def validate_rule_profile_dict(data: Any) -> list[dict[str, str]]:
+    """Return structured schema errors for a RuleProfile payload (possibly empty)."""
+
+    if not isinstance(data, dict):
+        return [{"path": "$", "message": "RuleProfile must be a JSON object"}]
+    return validate_instance_against_schema(data, load_schema("rule-profile-v1"))
 
 
 def validate_dataset_dict(data: Any) -> dict[str, Any]:

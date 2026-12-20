@@ -4,204 +4,723 @@
   "title": "GeoDatasSkills UnifiedDataSet v1",
   "description": "Versioned contract for the unified spatiotemporal object model. Covers the canonical full dataset (UnifiedDataSet.to_dict()) and exports produced by dataset_to_dict(); compact mode may omit provenance (source). Optional properties may be absent when drop_empty or include_raw_attributes=False is used.",
   "type": "object",
-  "required": ["dataset_id", "objects", "schema_version"],
+  "required": [
+    "dataset_id",
+    "objects",
+    "schema_version"
+  ],
   "additionalProperties": false,
   "properties": {
-    "dataset_id": { "type": "string", "minLength": 1 },
-    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
-    "objects": { "type": "array", "items": { "$ref": "#/$defs/spatialObject" } },
-    "bounds": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/bounds" }] },
-    "time_range": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/timeRange" }] },
-    "statistics": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/statistics" }] },
-    "report": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/report" }] },
-    "summary": { "type": "object" },
-    "debug": { "type": "object" }
+    "dataset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/spatialObject"
+      }
+    },
+    "bounds": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/bounds"
+        }
+      ]
+    },
+    "time_range": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/timeRange"
+        }
+      ]
+    },
+    "statistics": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/statistics"
+        }
+      ]
+    },
+    "report": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/report"
+        }
+      ]
+    },
+    "summary": {
+      "type": "object"
+    },
+    "debug": {
+      "type": "object"
+    }
   },
   "$defs": {
     "source": {
       "type": "object",
-      "required": ["source_id", "source_type"],
+      "required": [
+        "source_id",
+        "source_type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "source_id": { "type": "string" },
+        "source_id": {
+          "type": "string"
+        },
         "source_type": {
           "type": "string",
-          "enum": ["csv", "tsv", "json", "geojson", "point-cloud", "trajectory", "sensor-series", "image", "video", "text", "document", "api", "wkt", "gpx", "shapefile", "geopackage", "kml", "geotiff", "cityjson", "3d-tiles", "gltf", "unknown"]
+          "enum": [
+            "csv",
+            "tsv",
+            "json",
+            "geojson",
+            "point-cloud",
+            "trajectory",
+            "sensor-series",
+            "image",
+            "video",
+            "text",
+            "document",
+            "api",
+            "wkt",
+            "gpx",
+            "shapefile",
+            "geopackage",
+            "kml",
+            "geotiff",
+            "cityjson",
+            "3d-tiles",
+            "gltf",
+            "unknown"
+          ]
         },
-        "original_name": { "type": ["string", "null"] },
-        "coordinate_system": { "type": ["string", "null"] },
-        "imported_at": { "type": ["integer", "null"] }
+        "original_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "coordinate_system": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "imported_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
       }
     },
     "geometry": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["point", "line", "polygon", "multi-point", "multi-line", "multi-polygon", "volume", "voxel", "mesh", "trajectory", "point-cloud", "unknown"]
+          "enum": [
+            "point",
+            "line",
+            "polygon",
+            "multi-point",
+            "multi-line",
+            "multi-polygon",
+            "volume",
+            "voxel",
+            "mesh",
+            "trajectory",
+            "point-cloud",
+            "unknown"
+          ]
         },
         "coordinates": {},
         "bbox": {
           "oneOf": [
-            { "type": "null" },
-            { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }, { "type": "number" }], "minItems": 4, "maxItems": 4 }
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4
+            }
           ]
         },
-        "altitude": { "type": ["number", "null"] },
-        "spatial_ref": { "type": ["string", "null"] }
+        "altitude": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "spatial_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "time": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "type": { "type": "string", "enum": ["instant", "interval", "series"] },
-        "timestamp": { "type": ["integer", "null"] },
-        "start": { "type": ["integer", "null"] },
-        "end": { "type": ["integer", "null"] },
-        "timestamps": { "type": ["array", "null"], "items": { "type": "integer" } },
-        "values": { "type": ["array", "null"], "items": { "type": "number" } }
+        "type": {
+          "type": "string",
+          "enum": [
+            "instant",
+            "interval",
+            "series"
+          ]
+        },
+        "timestamp": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "start": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "end": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "timestamps": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          }
+        },
+        "values": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          }
+        }
       }
     },
     "modality": {
       "type": "object",
-      "required": ["modality_type"],
+      "required": [
+        "modality_type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "modality_type": { "type": "string", "enum": ["image", "video", "text", "audio", "sensor", "document"] },
-        "uri": { "type": ["string", "null"] },
-        "content": { "type": ["string", "null"] },
-        "embedding": { "type": ["array", "null"], "items": { "type": "number" } },
-        "timestamp": { "type": ["integer", "null"] },
-        "metadata": { "type": "object" }
+        "modality_type": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "text",
+            "audio",
+            "sensor",
+            "document"
+          ]
+        },
+        "uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "embedding": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          }
+        },
+        "timestamp": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        }
       }
     },
     "semantic": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "category": { "type": ["string", "null"] },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "confidence": { "type": ["number", "null"] },
-        "relation_ids": { "type": "array", "items": { "type": "string" } },
-        "event_type": { "type": ["string", "null"] }
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "relation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "event_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "render": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "preferred_geometry": { "type": "string", "enum": ["point", "column", "heatmap", "path", "polygon", "mesh", "voxel", "billboard", "point-cloud", "unknown"] },
-        "color_field": { "type": ["string", "null"] },
-        "height_field": { "type": ["string", "null"] },
-        "size_field": { "type": ["string", "null"] },
-        "opacity_field": { "type": ["string", "null"] },
-        "lod_priority": { "type": ["integer", "null"] }
+        "preferred_geometry": {
+          "type": "string",
+          "enum": [
+            "point",
+            "column",
+            "heatmap",
+            "path",
+            "polygon",
+            "mesh",
+            "voxel",
+            "billboard",
+            "point-cloud",
+            "unknown"
+          ]
+        },
+        "color_field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height_field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size_field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "opacity_field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lod_priority": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
       }
     },
     "quality": {
       "type": "object",
-      "required": ["valid"],
+      "required": [
+        "valid"
+      ],
       "additionalProperties": false,
       "properties": {
-        "valid": { "type": "boolean" },
-        "missing_fields": { "type": "array", "items": { "type": "string" } },
-        "coordinate_valid": { "type": "boolean" },
-        "time_valid": { "type": "boolean" },
-        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-        "warnings": { "type": "array", "items": { "type": "string" } }
+        "valid": {
+          "type": "boolean"
+        },
+        "missing_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "coordinate_valid": {
+          "type": "boolean"
+        },
+        "time_valid": {
+          "type": "boolean"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "spatialObject": {
       "type": "object",
-      "required": ["id", "geometry"],
+      "required": [
+        "id",
+        "geometry"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "source": { "$ref": "#/$defs/source" },
-        "geometry": { "$ref": "#/$defs/geometry" },
-        "attributes": { "type": "object" },
-        "time": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/time" }] },
-        "modality": { "type": "array", "items": { "$ref": "#/$defs/modality" } },
-        "semantic": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/semantic" }] },
-        "render": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/render" }] },
-        "quality": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/quality" }] }
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "time": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/time"
+            }
+          ]
+        },
+        "modality": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/modality"
+          }
+        },
+        "semantic": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/semantic"
+            }
+          ]
+        },
+        "render": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/render"
+            }
+          ]
+        },
+        "quality": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/quality"
+            }
+          ]
+        },
+        "lineage": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/lineage"
+            }
+          ]
+        }
       }
     },
     "bounds": {
       "type": "object",
-      "required": ["min_x", "min_y", "max_x", "max_y"],
+      "required": [
+        "min_x",
+        "min_y",
+        "max_x",
+        "max_y"
+      ],
       "additionalProperties": false,
       "properties": {
-        "min_x": { "type": "number" },
-        "min_y": { "type": "number" },
-        "max_x": { "type": "number" },
-        "max_y": { "type": "number" },
-        "min_z": { "type": ["number", "null"] },
-        "max_z": { "type": ["number", "null"] }
+        "min_x": {
+          "type": "number"
+        },
+        "min_y": {
+          "type": "number"
+        },
+        "max_x": {
+          "type": "number"
+        },
+        "max_y": {
+          "type": "number"
+        },
+        "min_z": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max_z": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
       }
     },
     "timeRange": {
       "type": "object",
-      "required": ["start", "end"],
+      "required": [
+        "start",
+        "end"
+      ],
       "additionalProperties": false,
       "properties": {
-        "start": { "type": "number" },
-        "end": { "type": "number" }
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        }
       }
     },
     "statistics": {
       "type": "object",
-      "required": ["object_count"],
+      "required": [
+        "object_count"
+      ],
       "additionalProperties": false,
       "properties": {
-        "object_count": { "type": "integer", "minimum": 0 },
-        "input_count": { "type": "integer", "minimum": 0 },
-        "filtered_count": { "type": "integer", "minimum": 0 },
-        "repaired_count": { "type": "integer", "minimum": 0 },
-        "geometry_types": { "type": "object", "additionalProperties": { "type": "integer" } },
-        "source_types": { "type": "object", "additionalProperties": { "type": "integer" } },
-        "invalid_count": { "type": "integer", "minimum": 0 }
+        "object_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "filtered_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repaired_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "geometry_types": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "source_types": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "invalid_count": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "fieldDecision": {
       "type": "object",
-      "required": ["role", "source"],
+      "required": [
+        "role",
+        "source"
+      ],
       "additionalProperties": false,
       "properties": {
-        "role": { "type": "string" },
-        "field": { "type": ["string", "null"] },
-        "source": { "type": "string", "enum": ["rule", "inferred", "default", "missing"] },
-        "confidence": { "type": "number" }
+        "role": {
+          "type": "string"
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "rule",
+            "inferred",
+            "default",
+            "missing"
+          ]
+        },
+        "confidence": {
+          "type": "number"
+        }
       }
     },
     "transformEvent": {
       "type": "object",
-      "required": ["level", "code", "message"],
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
       "additionalProperties": false,
       "properties": {
-        "level": { "type": "string", "enum": ["info", "warning", "error"] },
-        "code": { "type": "string" },
-        "message": { "type": "string" },
-        "row_index": { "type": ["integer", "null"] },
-        "field": { "type": ["string", "null"] }
+        "level": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "row_index": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "report": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "input_count": { "type": "integer" },
-        "output_count": { "type": "integer" },
-        "filtered_count": { "type": "integer" },
-        "invalid_count": { "type": "integer" },
-        "repaired_count": { "type": "integer" },
-        "schema": { "type": ["object", "null"] },
-        "field_decisions": { "type": "array", "items": { "$ref": "#/$defs/fieldDecision" } },
-        "events": { "type": "array", "items": { "$ref": "#/$defs/transformEvent" } }
+        "input_count": {
+          "type": "integer"
+        },
+        "output_count": {
+          "type": "integer"
+        },
+        "filtered_count": {
+          "type": "integer"
+        },
+        "invalid_count": {
+          "type": "integer"
+        },
+        "repaired_count": {
+          "type": "integer"
+        },
+        "schema": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "field_decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldDecision"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/transformEvent"
+          }
+        },
+        "quality_gate": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_row": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "transforms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     }
   }

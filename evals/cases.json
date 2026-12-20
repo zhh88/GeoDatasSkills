@@ -7,7 +7,7 @@
       "source": "examples/sample_points.csv",
       "coordinate_system": "EPSG:4326",
       "expect": {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "object_count": 3,
         "valid_count": 3,
         "geometry_types": {
