@@ -14,6 +14,16 @@
 
 > 以上素材来自 `python examples/demo_walkthrough.py` 的真实运行输出（合成样例）。可用 `python examples/make_demo_visuals.py` 重新生成（依赖 matplotlib、Pillow、ffmpeg 与中文字体）；`demo-report.png` 由 headless 浏览器截取 `report.html` 得到。
 
+### agentViewer 真实 UE 资产先导片（pilot）
+
+![agentViewer 先导片：track + UE StarterContent 资产在 PIE 中真实渲染](assets/demo-ue-pilot-poster.png)
+
+▶ [观看 4 秒 UE 实拍先导片（draft 640×360，MP4）](assets/demo-ue-pilot.mp4)
+
+- 生成方式：agentViewer `track` 模板 + UE 5.4 项目中的 `StarterContent` 真实资产（`SM_Bush` / `SM_Rock` / `SM_Statue` / `Pillar_50x500`）。在真实 UE PIE 中用 `agentviewer_render` 同款执行管线渲染：120 帧 / 30fps / 4s，`assert_motion` 与 `assert_artifact` 均通过。
+- 已发布为 agentViewer Work `work-20261220-175605-8afdef`（本地作品页：`http://127.0.0.1:8777/s/work-20261220-175605-8afdef`，需 agentViewer 服务运行）。
+- 说明：这里使用的是**通用 3D 场景资产**做视觉包装；真实空间数据可视化仍以上面的 `demo-map.png` / `demo-report.png` 为准。agentViewer 的 `points`/`pointcloud` IR 目前为预留，尚未实现真正的点云渲染。
+
 ## 0. 环境准备
 
 ```bash
